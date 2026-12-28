@@ -47,7 +47,7 @@ button:active{transform:translateY(1px)}
     <div class="terminal" id="current"></div>
     <p id="explain" aria-live="polite"></p>
     <details class="hint"><summary>怎样读 Git 视图？</summary>
-    <p>单分支视图显示当前分支和改动。独立目录 (worktree) 表示工作文件和暂存区与日常目录分开。三分支视图需在仓库启用。开发行显示本会话的分支。底行“独立 worktree”说明文件与暂存区独立，Git 仓库仍共享。“worktree 已回收”保留本会话最近一次使用独立目录的记录。“已交回”单独检查集成分支是否包含该提交。— 表示没有目录检出该分支。无改动表示有目录且未发现文件变化。M 为修改，A 为新增，?? 为未跟踪，冲突优先列出。</p>
+    <p>单分支视图显示当前分支和改动。独立目录 (worktree) 表示工作文件和暂存区与日常目录分开。默认按本地集成和主线分支自动识别三分支视图。开发行显示本会话的分支。底行“独立 worktree”说明文件与暂存区独立，Git 仓库仍共享。“worktree 已回收”保留本会话最近一次使用独立目录的记录。“已交回”单独检查集成分支是否包含该提交。— 表示没有目录检出该分支。无改动表示有目录且未发现文件变化。M 为修改，A 为新增，?? 为未跟踪，冲突优先列出。</p>
     箭头从左侧分支看向右侧。↑2 表示左侧独有两笔提交，↓1 表示右侧独有一笔。分叉和文件冲突是两件事。远端缓存比较本机记录的两条远端主线与本地主线。预览仅用示例数据，切换场景不会执行 Git 操作，也不会写入主题配置。</details>
     <div class="swatches" id="swatches" aria-label="主题色"></div>
     <div class="actions"><button id="save" type="button">下载 theme.json</button><button id="copy" type="button">复制配置</button><span id="status" aria-live="polite"></span></div>

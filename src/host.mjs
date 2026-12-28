@@ -176,36 +176,54 @@ export async function memoryForHost() {
     return { used, total, percent: Math.round(100 * used / total) };
 }
 
-// Opt in per repository. A session receipt is a display hint, never proof of integration.
+// Prefer explicit repository settings. A session receipt is a display hint, never proof of integration.
 // The launcher and the live reader must agree on which repositories need extra rows.
-export async function resolveGitView(cwd) {
+export async function resolveGitView(cwd, branch) {
     const git = async (...args) => (await exec('git',args,{cwd,timeout:1200,maxBuffer:MIB})).stdout.trimEnd();
     let config;
     try {
         config = await git('config','--local','--get-regexp','^hjs\\.hud(view|prefix)$');
     } catch (error) {
-        return error.code === 1 ? {} : {notice:'Git 配置读取失败'};
+        if (error.code !== 1) return {notice:'Git 配置读取失败'};
+        config = '';
     }
     const values = new Map(config.split('\n').map(line=>line.split(/ (.*)/s)));
     const prefix = values.get('hjs.hudprefix');
     const view = values.get('hjs.hudview');
     if (view === 'single') return {};
-    if (view === undefined) {
+    if (view === undefined && prefix !== undefined) {
         if (!/^[a-zA-Z0-9_-]+$/.test(prefix || '')) return {notice:'hudPrefix 格式错误'};
         return {dev:prefix+'/dev',main:prefix+'/main',prefix,mirror:'main'};
     }
-    if (view === 'auto') {
-        const heads = new Set((await git('for-each-ref','--format=%(refname:strip=2)','refs/heads')).split('\n'));
+    if (view === undefined || view === 'auto') {
+        const refs = (await git('for-each-ref','--format=%(HEAD)%(refname:strip=2)','refs/heads')).split('\n');
+        const heads = new Set(refs.map(line => line.slice(1)));
+        const current = branch ?? refs.find(line => line.startsWith('*'))?.slice(1);
+        const taskType = /^(feature|fix|docs|sync|release|hotfix)$/;
         const pairs = [];
         for (const dev of heads) {
             if (!/(^|\/)(dev|develop)$/.test(dev)) continue;
             const base = dev.slice(0,dev.lastIndexOf('/')+1);
-            for (const tail of ['main','master']) {
-                if (heads.has(base+tail)) pairs.push({dev,main:base+tail});
+            if (!view && base.split('/').some(part => taskType.test(part))) continue;
+            for (const tail of ['main','master','trunk']) {
+                if (heads.has(base+tail)) pairs.push({dev,main:base+tail,prefix:base.slice(0,-1)});
             }
         }
-        return pairs.length === 1 ? pairs[0] :
-            {notice:pairs.length ? '多组候选分支' : '无匹配分支对'};
+        // A bound task can belong to a different namespace than the launch directory.
+        // Select the most specific matching namespace, never guess between equal pairs.
+        const matching = pairs.filter(p => p.prefix && current?.startsWith(p.prefix+'/'));
+        const longest = matching.reduce((n,p) => Math.max(n,p.prefix.length),0);
+        const parts = current?.split('/') ?? [];
+        const taskIndex = parts.slice(0,-1).findIndex(part => taskType.test(part));
+        const local = matching.length ? matching.filter(p => p.prefix.length === longest)
+            : pairs.filter(p => !p.prefix && (taskIndex === 0 || current === p.dev || current === p.main));
+        // A known namespace without a complete pair must not borrow another owner's refs.
+        const scoped = taskIndex > 0 || (taskIndex < 0 && parts.length > 1 &&
+            ['dev','develop','main','master','trunk'].includes(parts.at(-1)));
+        const choices = local.length || (scoped && !view) ? local : pairs;
+        if (choices.length === 1) return choices[0];
+        if (choices.length) return {notice:'多组候选分支'};
+        return view ? {notice:'无匹配分支对'} : {};
     }
     const names = view.trim().split(/\s+/);
     if (names.length !== 3 || new Set(names).size !== 3 ||
@@ -302,7 +320,7 @@ export async function gitForSession(options) {
     const status = await sessionStatus(options, checkouts);
     if (!status) return status;
     try {
-        const view = await resolveGitView(options.cwd);
+        const view = await resolveGitView(options.cwd, status.branch);
         if (view.notice) return {...status,notice:view.notice};
         if (!view.main) return status;
         const panel = await branchPanel(options.cwd, options.key ?? hudKey(options.id), status, checkouts, view);

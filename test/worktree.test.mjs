@@ -7,7 +7,7 @@ import {test} from 'node:test';
 
 import {fileURLToPath} from 'node:url';
 import {createHudReader} from '../src/view-model.mjs';
-import {gitForSession, hudKey, bindWorktree} from '../src/host.mjs';
+import {resolveGitView, gitForSession, hudKey, bindWorktree} from '../src/host.mjs';
 import {RolloutReader} from '../src/rollout.mjs';
 import {renderHud} from '../src/render.mjs';
 import {E4B} from '../src/theme.mjs';
@@ -92,7 +92,7 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     git('commit','--allow-empty','-qm','基础提交','--no-gpg-sign');
     git('branch','demo/dev');
     const view = async () => gitForSession({cwd:repo,id:'views'});
-    assert.equal((await view()).panel,undefined);
+    assert.equal((await view()).panel.development.name,'demo/dev');
     git('config','--local','hjs.hudView','auto');
     assert.equal((await view()).panel.development.name,'demo/dev');
     git('branch','demo/develop');
@@ -291,4 +291,38 @@ test('自定义三行与自动识别仅使用同一前缀的本地分支', async
     const active = await gitForSession({cwd:work,id:'views'});
     assert.equal(active.panel.task.linked,true);
     assert.equal(active.panel.task.name,'team/feat');
+});
+
+test('默认视图按启动分支和会话工作树区分不同前缀', async t => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(),'hud-prefix-')));
+    t.after(()=>rmSync(root,{recursive:true,force:true}));
+    const cwd = join(root,'repo'), work = join(root,'work');
+    mkdirSync(cwd);
+    const git = (...args)=>execFileSync('git',['-C',cwd,'-c','core.hooksPath=/dev/null',
+        '-c','user.name=Test','-c','user.email=test@example.invalid', ...args]);
+    git('init','-q','-b','jace/main');
+    git('commit','--allow-empty','-qm','base','--no-gpg-sign');
+    git('branch','jacehou/main');
+    git('branch','jacehou/dev');
+    assert.deepEqual(await resolveGitView(cwd),{});
+    git('branch','jace/dev');
+    for (const name of ['main','dev','team.v2/develop','team.v2/trunk','jace/fix/dev','jace/fix/main'])
+        git('branch',name);
+    assert.equal((await resolveGitView(cwd)).main,'jace/main');
+    assert.equal((await resolveGitView(cwd,'jace/fix/item')).dev,'jace/dev');
+    assert.equal((await resolveGitView(cwd,'team.v2/docs/item')).main,'team.v2/trunk');
+    assert.equal((await resolveGitView(cwd,'main')).dev,'dev');
+    assert.equal((await resolveGitView(cwd,'fix/item')).dev,'dev');
+    assert.deepEqual(await resolveGitView(cwd,'elsewhere/docs/item'),{});
+    assert.equal((await resolveGitView(cwd,'unknown')).notice,'多组候选分支');
+    git('worktree','add','-q','-b','jacehou/feature/item',work);
+    const read = () => gitForSession({cwd,id:'prefix',treeHints:[{path:work}]});
+    const {panel} = await read();
+    assert.equal(panel.task.name,'jacehou/feature/item');
+    assert.equal(panel.development.name,'jacehou/dev');
+    assert.equal(panel.stable.name,'jacehou/main');
+    git('config','--local','hjs.hudPrefix','jace');
+    assert.equal((await read()).panel.task,undefined);
+    git('config','--local','hjs.hudView','single');
+    assert.equal((await read()).panel,undefined);
 });

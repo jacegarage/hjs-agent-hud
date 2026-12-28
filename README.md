@@ -22,24 +22,24 @@
 
 ## 单分支视图与三分支视图
 
-首次使用默认显示**单分支视图**。例如 `git:(fix/search !2)` 表示当前分支有两项一般变更。检测到会话在关联 worktree 工作时，旁边会出现 **独立目录 (worktree)**。你可以在这里修改文件，日常目录有自己的工作文件和暂存区。会话绑定、宿主提供的工作目录线索或当前路径必须能对应 Git 登记的目录。仅发现其他 worktree 不会切换显示。没有分支时，关联目录可显示 `@短提交号`。
+默认从本地分支识别集成和主线。没有匹配组合时显示**单分支视图**。例如 `git:(fix/search !2)` 表示当前分支有两项一般变更。检测到会话在关联 worktree 工作时，旁边会出现 **独立目录 (worktree)**。你可以在这里修改文件，日常目录有自己的工作文件和暂存区。会话绑定、宿主提供的工作目录线索或当前路径必须能对应 Git 登记的目录。仅发现其他 worktree 不会切换显示。没有分支时，关联目录可显示 `@短提交号`。
 
 视图按显示的分支位置计数。worktree 是工作目录，不单独计作分支。单分支只看当前分支。双分支通常指当前分支与一个目标的比较，HUD 暂无独立双分支视图。三分支保留开发、集成、主线三个位置，开发行可以暂时未绑定。
 
 日常开发建议用 `@` 跟随会话，只需指定集成和主线。固定三个名称适合长期观察三条已知分支。即使当前工作目录切换到别处，固定的第一行也不会跟随切换。两种模式都按填写顺序解释提交差距。
 
-若团队按开发、集成、主线的顺序合入，启用**三分支视图**。下表每行是独立的配置示例，在目标仓库选一条执行即可。同仓库的各个 worktree 共享配置。配置只影响显示，不会建分支、切换目录或执行合并。
+可以在仓库中覆盖自动识别结果。下表每行是独立的配置示例，在目标仓库选一条执行即可。同仓库的各个 worktree 共享配置。配置只影响显示，不会建分支、切换目录或执行合并。
 
 | 目的 | 命令 |
 | --- | --- |
 | 只显示当前分支 | `git config --local hjs.hudView single` |
-| 自动寻找唯一的集成与主线组合 | `git config --local hjs.hudView auto` |
+| 自动匹配并提示缺少组合 | `git config --local hjs.hudView auto` |
 | 跟随当前会话的独立 worktree，自定后两行 | `git config --local hjs.hudView "@ team/integration team/master"` |
 | 固定观察三个本地分支 | `git config --local hjs.hudView "team/feat team/integration team/version"` |
 
-自动匹配只看本地分支。集成取 dev 或 develop，主线取 main 或 master，两者须共享相同前缀，也可都不带前缀。有多组或没有匹配时保留单分支视图并提示原因。固定三行按填写顺序比较，分支名填完整短名，不写通配符。第一行固定时，仅凭分支存在无法证明会话在该目录工作。
+自动匹配只看本地分支。集成取 dev 或 develop，主线取 main、master 或 trunk，两者须共享相同前缀，也可都不带前缀。优先匹配会话分支的最长前缀，否则选唯一组合。仍有多组时显示单分支并提示。默认跳过 feature、fix、docs、sync、release、hotfix 任务目录。固定三行按填写顺序比较，分支名填完整短名，不写通配符。第一行固定时，仅凭分支存在无法证明会话在该目录工作。
 
-`hjs.hudView` 优先于 `hjs.hudPrefix`。清除前者可运行 `git config --local --unset hjs.hudView`。采用个人前缀及主线镜像的仓库可设置 `git config --local hjs.hudPrefix jace`，对应 jace/dev 和 jace/main。两个配置都没设置时恢复单分支。Git 状态约缓存 3 秒，分屏高度在启动时分配。网页切换场景只演示效果，下载主题不会改变 Git 配置。
+`hjs.hudView` 优先于 `hjs.hudPrefix`。清除前者可运行 `git config --local --unset hjs.hudView`。采用个人前缀及主线镜像的仓库可设置 `git config --local hjs.hudPrefix jace`，对应 jace/dev 和 jace/main。清除两个配置后恢复自动识别。Git 状态约缓存 3 秒，分屏高度在启动时分配。网页切换场景只演示效果，下载主题不会改变 Git 配置。
 
 ### 如何读三分支
 
