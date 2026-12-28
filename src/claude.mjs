@@ -103,7 +103,7 @@ export async function claudeExtras(input, columns, folder = process.env.CLAUDE_C
 // The companion supplies display strings. Keep unfamiliar/localized fields visible.
 export function claudeGroups(lines = [], current, totals) {
     const groups = {identity:[], quota:[], cost:[], cache:[], hit:[], time:[], environment:[], activity:[]};
-    for (const raw of lines) {
+    for (const raw of lines ?? []) {
         const line = label(raw).replace(/\s+[|│]\s+/gu,' │ ');
         if (!line) continue;
         if (/^(词元|Tokens?)\s+[\d.,]/i.test(line) && Number.isFinite(totals?.total) &&
