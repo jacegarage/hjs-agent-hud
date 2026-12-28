@@ -6,6 +6,15 @@ import { join } from 'node:path';
 
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 
+// Decode only the quoted path emitted below. Never evaluate a settings command.
+export function installedProvider(command) {
+    if (typeof command !== 'string') return;
+    const value = command.match(/ status --extras --provider '(.+)'$/)?.[1];
+    if (!value?.startsWith('/')) return;
+    const path = value.replaceAll("'\\''","'");
+    if (quote(path) === "'"+value+"'") return path;
+}
+
 async function current(path) {
     try {
         if (!(await lstat(path)).isFile()) throw new Error('settings.json 不是普通文件，已保留。');
@@ -15,7 +24,7 @@ async function current(path) {
     }
 }
 
-export async function configureStatus(action, entry, home = homedir(), { claude = false, replace = false, extras = false } = {}) {
+export async function configureStatus(action, entry, home = homedir(), { claude = false, replace = false, extras = false, provider } = {}) {
     const folder = claude ? (process.env.CLAUDE_CONFIG_DIR || join(home, ".claude")) : join(home, '.gemini', 'antigravity-cli');
     const file = join(folder, 'settings.json');
     const original = await current(file);
@@ -39,9 +48,10 @@ export async function configureStatus(action, entry, home = homedir(), { claude 
             'tools','skills','mcp','agents','todos','sessionTime'],
         display:{showModel:false,showProject:false,showSessionName:false,showDuration:false,showMemoryUsage:false},
     },null,2)+'\n';
-    const enhanced = claude && (action === 'uninstall' ? config.statusLine?.command?.endsWith(' status --extras') : extras);
+    if (claude && action === 'uninstall') provider = installedProvider(config.statusLine?.command);
+    const enhanced = claude && (action === 'uninstall' ? provider || config.statusLine?.command?.endsWith(' status --extras') : extras);
     const status = {
-        type: 'command', command: [node, entry].map(quote).join(' ') + ' status' + (enhanced ? ' --extras' : ''),
+        type: 'command', command: [node, entry].map(quote).join(' ') + ' status' + (enhanced ? ' --extras' : '') + (provider ? ' --provider '+quote(provider) : ''),
         ...(claude ? {} : { enabled: true, stack_with_default: false }),
     };
     const exists = Object.hasOwn(config, 'statusLine');
@@ -55,7 +65,7 @@ export async function configureStatus(action, entry, home = homedir(), { claude 
         if (claude && await current(backup) !== undefined) throw Error('存在旧备份，请先检查 cchud.previous.json。');
         if (enhanced) {
             if (await current(override) !== undefined) throw Error('已有 claude-hud.json，已保留。');
-            if (!await current(join(folder,'plugins','claude-hud','statusline.mjs'))) throw Error('未安装 Claude HUD，省略 --extras 可独立运行。');
+            if (!provider && !await current(join(folder,'plugins','claude-hud','statusline.mjs'))) throw Error('未安装 Claude HUD，省略 --extras 可独立运行。');
         }
         if (replacing && config.statusLine?.command?.includes(quote(entry))) throw Error('请先运行 cchud uninstall。');
         config.statusLine = status;

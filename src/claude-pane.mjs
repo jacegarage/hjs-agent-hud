@@ -1,3 +1,4 @@
+import { installedProvider } from './status-config.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -9,6 +10,8 @@ export async function extrasEnabled(folder = process.env.CLAUDE_CONFIG_DIR || jo
     try {
         const settings = JSON.parse(await readFile(join(folder, 'settings.json'), 'utf8'));
         const command = settings?.statusLine?.command;
+        const provider = installedProvider(command);
+        if (provider && command.includes("cchud.mjs' status --extras --provider ")) return provider;
         return typeof command === 'string' && command.endsWith("cchud.mjs' status --extras");
     } catch (error) {
         if (error.code === 'ENOENT') return false;
@@ -19,6 +22,7 @@ export async function extrasEnabled(folder = process.env.CLAUDE_CONFIG_DIR || jo
 export function claudeArgs(entry, directory, args, extras) {
     const parts = [process.execPath,entry,...(directory ? ['_send',join(directory,'hud.sock')] : ['status'])];
     if (extras) parts.push('--extras');
+    if (typeof extras === 'string') parts.push('--provider',extras);
     const statusLine = { type:'command',command:parts.map(quote).join(' ') };
     return ['--settings',JSON.stringify({statusLine}),...args];
 }

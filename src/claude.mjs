@@ -78,14 +78,14 @@ export async function sessionActivity(input, folder = process.env.CLAUDE_CONFIG_
     } finally { await handle.close(); }
 }
 
-// Opt-in companion. Only run the user's installed Claude HUD launcher, never a command from stdin.
-export async function claudeExtras(input, columns, folder = process.env.CLAUDE_CONFIG_DIR || join(homedir(),'.claude')) {
+// Opt-in companion. Only run the explicitly selected module, never a command from stdin.
+export async function claudeExtras(input, columns, folder = process.env.CLAUDE_CONFIG_DIR || join(homedir(),'.claude'), provider) {
     const { execFile } = await import('node:child_process');
     const { stripVTControlCharacters } = await import('node:util');
-    const entry = join(folder,'plugins','claude-hud','statusline.mjs');
+    const entry = provider ?? join(folder,'plugins','claude-hud','statusline.mjs');
     const env = {...process.env, COLUMNS:String(columns+4), CLAUDE_HUD_ALLOW_EXTRA_CMD:'0'};
     return new Promise(resolve=>{
-        const child = execFile(process.execPath,[entry],{env,timeout:2500,maxBuffer:128*1024},(error,out)=>{
+        const child = execFile(process.execPath,[entry],{env,timeout:2500,killSignal:'SIGKILL',maxBuffer:128*1024},(error,out)=>{
             if (error || !out.trim() || /\[claude-hud\].*(Error|failed)/i.test(out)) return resolve(null);
             const lines = out.split('\n').map(line=>{
                 const text = safeText(stripVTControlCharacters(line)).trimEnd();
