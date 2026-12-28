@@ -11,7 +11,7 @@ test('release uses GitHub asset URLs for both packages and no registry publishin
     assert.equal(pkg.publishConfig, undefined);
     assert.equal(plugin.version, pkg.version);
     const docs = read('README.md');
-    for (const id of ['codex', 'antigravity']) {
+    for (const id of ['claude', 'codex', 'antigravity']) {
         const file = 'hjs-' + id + '-hud-' + pkg.version + '.tgz';
         assert.ok(docs.includes('https://github.com/jacegarage/hjs-agent-hud/releases/download/v' +
             pkg.version + '-jace/' + file));

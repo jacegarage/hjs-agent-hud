@@ -2,7 +2,7 @@
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { claudeData, sessionActivity, claudeExtras, claudeGroups } from '../src/claude.mjs';
+import { claudeData, sessionActivity, claudeExtras, claudeGroups, mergeClaudeMetrics } from '../src/claude.mjs';
 import { configureTheme, version, width } from '../src/cli.mjs';
 import { createHudReader, toViewModel } from '../src/view-model.mjs';
 import { demoGit } from '../src/branch-demo.mjs';
@@ -73,17 +73,12 @@ async function main([command,...args]) {
         const data = claudeData(input);
         if (values.extras) supplement = await extras(input,columns);
         const activity = supplement ? {} : await sessionActivity(input).catch(error=>error.code === 'ENOENT' ? {} : {turn:'活动记录不可读'});
-        if (supplement) {
-            // Delegate quota pacing and cost totals to the companion when available.
-            if (supplement.some(line=>/用量|5h|5 小时|5小时|Usage/i.test(line) && line.includes('%'))) data.windows.delete(300);
-            if (supplement.some(line=>/本周|周限|7d|7天|Weekly/i.test(line) && line.includes('%'))) data.windows.delete(10080);
-            if (supplement.some(line=>/[$¥]/.test(line))) data.cost = undefined;
-            data.mode = undefined;
-            data.started = undefined;
-        } else if (values.extras) data.turn = 'Claude 扩展不可用，请检查原插件或运行 cchud uninstall';
+        const speed = mergeClaudeMetrics(data,supplement,input);
+        if (!supplement && values.extras) data.turn = 'Claude 扩展不可用，请检查原插件或运行 cchud uninstall';
         const current = input.context_window?.current_usage;
         const snapshot = {...data,...activity,observedAt:Date.now(),title:data.title || activity.title,
             claude:claudeGroups(supplement,current,toViewModel(data).usage.tokens)};
+        if (speed) snapshot.claude.time.push(speed);
         if (socket) {
             if (await forward(socket,snapshot)) return;
             snapshot.turn = '面板已断开，当前使用内嵌 HUD';

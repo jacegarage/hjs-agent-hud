@@ -238,7 +238,8 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
             else add(group);
         }
         const [filled,empty] = BAR_STYLES[theme.barStyle] ?? BAR_STYLES.e;
-        add(...segments(cc.quota.map(text=>text.replaceAll('█',filled).replaceAll('░',empty)),theme.usage));
+        add(...segments(cc.quota.map(text=>text.replace(/[█░▰▱━─●○■□]{2,}/gu,
+            bar=>bar.replace(/[█▰━●■]/gu,()=>filled).replace(/[░▱─○□]/gu,()=>empty))),theme.usage));
     }
 
     add(...[[config.instructions, 'AGENTS.md'], [config.mcp, 'MCP'], [config.hooks, '钩子']]
@@ -257,7 +258,7 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
     }
 
     add(
-        session.startedAt ? field('开始', dateTime(session.startedAt)) : [],
+        session.startedAt && !cc?.time.some(s=>/^(?:开始|Started)/i.test(s)) ? field('开始', dateTime(session.startedAt)) : [],
         session.lastReplyAt ? field('上次回复', elapsed(now - session.lastReplyAt) + ' 前') : [],
     );
 
@@ -283,7 +284,7 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
 
     if (session.startup && !tokens) add(field('Token', '—', theme.label));
 
-    if (usage.compactions > 0) add(field('压缩次数', String(usage.compactions)));
+    if (usage.compactions > 0) add(field(cc ? '日志内压缩次数' : '压缩次数', String(usage.compactions)));
     if (cc) {
         add(...segments(cc.cost,theme.gitBranch),...segments(cc.time,theme.label));
         add(...segments(cc.environment,theme.label),...segments(cc.activity,theme.project));

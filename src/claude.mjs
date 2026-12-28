@@ -34,11 +34,12 @@ export function claudeData(input, now = Date.now()) {
 // Only inspect structured events from this session. Never print arguments, paths or message bodies.
 export function activityFromTail(text) {
     const active = new Map(), done = new Map();
-    let title, steps, lastReply;
+    let title, steps, lastReply, compactions = 0;
     for (const line of text.split('\n')) {
         let event;
         try { event = JSON.parse(line); } catch { continue; }
         if (event?.isSidechain || !event) continue;
+        if (event.type === 'system' && event.subtype === 'compact_boundary') compactions++;
         if (event.type === 'custom-title') title = label(event.customTitle);
         if (event.type === 'assistant' && event.timestamp) lastReply = new Date(event.timestamp);
         const blocks = event.message?.content;
@@ -58,7 +59,7 @@ export function activityFromTail(text) {
         }
     }
     const running = [...active.values()];
-    return { title, lastReply, steps, subagents:running.filter(x=>['Agent','Task'].includes(x)).length,
+    return { title, lastReply, steps, compactions:compactions || undefined, subagents:running.filter(x=>['Agent','Task'].includes(x)).length,
         activeTools:running.slice(-4), completedTools:[...done].slice(-5) };
 }
 
@@ -103,7 +104,10 @@ export async function claudeExtras(input, columns, folder = process.env.CLAUDE_C
 // The companion supplies display strings. Keep unfamiliar/localized fields visible.
 export function claudeGroups(lines = [], current, totals) {
     const groups = {identity:[], quota:[], cost:[], cache:[], hit:[], time:[], environment:[], activity:[]};
-    for (const raw of lines ?? []) {
+    // Expanded companions can merge quota and cost onto a single row.
+    const fields = (lines ?? []).flatMap(line=>/[█░▰▱━─●○■□]{2,}/u.test(line)
+        ? line.split(/\s+[|│]\s+/u) : [line]);
+    for (const raw of new Set(fields)) {
         const line = label(raw).replace(/\s+[|│]\s+/gu,' │ ');
         if (!line) continue;
         if (/^(词元|Tokens?)\s+[\d.,]/i.test(line) && Number.isFinite(totals?.total) &&
@@ -114,11 +118,29 @@ export function claudeGroups(lines = [], current, totals) {
             : /^(缓存|Prompt cache|Cache )/i.test(line) ? 'cache'
             : /^(开始|上次回复|Started|Last response)/i.test(line) ? 'time'
             : /CLAUDE\.md|钩子|hooks|style:/.test(line) ? 'environment'
-            : /[█░]|^(用量|本周|Usage|Weekly)/i.test(line) ? 'quota' : 'activity';
+            : /[█░▰▱━─●○■□]{2,}|^(用量|本周|Usage|Weekly|周额度|5 小时额度)/i.test(line) ? 'quota' : 'activity';
         groups[key].push(line);
     }
     groups.read = count(current?.cache_read_input_tokens);
     groups.write = count(current?.cache_creation_input_tokens);
     groups.fresh = count(current?.input_tokens);
     return groups;
+}
+
+// Only suppress a native value if the same metric was supplied. A daily
+// cost, model-specific limit or unrelated percentage is not a substitute.
+export function mergeClaudeMetrics(data, lines, input) {
+    const fields = (lines ?? []).flatMap(line=>line.split(/\s+[|│]\s+/u))
+        .map(field=>field.replace(/^\s*(?:⚠\s*)?/u,''));
+    for (const field of fields) {
+        if (/^(?:用量|5\s*(?:小时(?:额度)?|h\b)|Usage\b)\s*[:：]?\s*[█░▰▱━─●○■□\s]*\d+(?:\.\d+)?%/iu.test(field)) data.windows.delete(300);
+        if (/^(?:本周|周额度|7d\b|7天|Weekly\b)\s*[:：]?\s*[█░▰▱━─●○■□\s]*\d+(?:\.\d+)?%/iu.test(field)) data.windows.delete(10080);
+        if (/^(?:费用|本次费用|Cost\b|Session cost\b)\s*[:：]?\s*[$¥]\s*\d/i.test(field)) data.cost = undefined;
+        if (/^(?:style|输出样式)\s*[:：]/i.test(field)) data.mode = undefined;
+    }
+    const ms = input.cost?.total_api_duration_ms;
+    const tokens = input.context_window?.total_output_tokens;
+    if (Number.isSafeInteger(ms) && ms > 0 && count(tokens) > 0 &&
+        !fields.some(s=>/速度|tokens?\/s|tok\/s|t\/s|词元\/秒/i.test(s)))
+        return '平均输出 '+(1000*tokens/ms).toFixed(1)+' tok/s';
 }

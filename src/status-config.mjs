@@ -42,13 +42,14 @@ export async function configureStatus(action, entry, home = homedir(), { claude 
         if (realpathSync(brew) === node) node = brew;
     } catch { /* Other installations use the current executable. */ }
     const override = join(folder,'claude-hud.json');
+    if (claude && action === 'uninstall') provider = installedProvider(config.statusLine?.command);
     const supplement = JSON.stringify({
         lineLayout:'expanded', showSeparators:false, gitStatus:{enabled:false},
         elementOrder:['project','addedDirs','usage','cost','promptCache','cacheHitRate','environment',
             'tools','skills','mcp','agents','todos','sessionTime'],
-        display:{showModel:false,showProject:false,showSessionName:false,showDuration:false,showMemoryUsage:false},
+        display:{showModel:false,showProject:false,showSessionName:false,showDuration:false,showMemoryUsage:false,
+            ...(provider ? {showAuthUser:false,customLine:''} : {})},
     },null,2)+'\n';
-    if (claude && action === 'uninstall') provider = installedProvider(config.statusLine?.command);
     const enhanced = claude && (action === 'uninstall' ? provider || config.statusLine?.command?.endsWith(' status --extras') : extras);
     const status = {
         type: 'command', command: [node, entry].map(quote).join(' ') + ' status' + (enhanced ? ' --extras' : '') + (provider ? ' --provider '+quote(provider) : ''),

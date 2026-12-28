@@ -148,22 +148,31 @@ async function sessionStatus({ cwd, id, key = hudKey(id), treeHints = [] }, chec
     return gitForProject(cwd);
 }
 
+// Approximation of resident app, wired and physically compressed memory.
+// Anonymous includes inactive anonymous pages. File cache is not app memory.
+export function macMemoryUsed(output, total) {
+    const size = Number(output.match(/page size of (\d+) bytes/)?.[1]);
+    const pages = new Map([...output.matchAll(/^([^:\n]+):\s+(\d+)\.\s*$/gm)]
+        .map(([,key,value])=>[key,Number(value)]));
+    const anonymous = pages.get('Anonymous pages');
+    const purgeable = pages.get('Pages purgeable');
+    const wired = pages.get('Pages wired down');
+    const compressed = pages.get('Pages occupied by compressor');
+    if (!(size > 0) || ![anonymous,purgeable,wired,compressed].every(Number.isSafeInteger)) return;
+    const bytes = (Math.max(0,anonymous-purgeable)+wired+compressed)*size;
+    if (bytes > 0 && bytes <= total) return bytes;
+}
+
 export async function memoryForHost() {
-    let free = freemem();
     const total = totalmem();
+    let used;
     if (process.platform === 'darwin') {
         try {
             const { stdout } = await exec('/usr/bin/vm_stat', [], { timeout: 800 });
-            const pageSize = Number(stdout.match(/page size of (\d+)/)?.[1]);
-            if (pageSize > 0) {
-                const pages = [...stdout.matchAll(/^Pages (?:free|inactive|speculative):\s+(\d+)\./gm)];
-                if (pages.length) free = pageSize * pages.reduce((sum, page) => sum + Number(page[1]), 0);
-            }
-        } catch {
-            // Use the OS-reported free memory when vm_stat is unavailable.
-        }
+            used = macMemoryUsed(stdout,total);
+        } catch { /* Fall back to the OS free counter if the probe is unavailable. */ }
     }
-    const used = Math.max(0, total - free);
+    used ??= Math.max(0,total-freemem());
     return { used, total, percent: Math.round(100 * used / total) };
 }
 

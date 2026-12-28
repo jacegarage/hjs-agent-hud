@@ -111,13 +111,13 @@
 
 在 cmux 与 Warp 中使用 Codex 或 Antigravity 专用 tmux 分屏时，标签和侧栏会跟随会话改名。切换到 HUD 窗格时仍显示会话标题。升级后重新打开分屏生效，无需重装 tmux。
 
-下方 0.9.0 的安装命令适用于对应标签发布后。已发布的版本见 [GitHub Releases](https://github.com/jacegarage/hjs-agent-hud/releases)。项目未申请 npm 注册表发布权限。请使用完整下载地址或本地 tgz 路径，不能直接按包名安装。macOS 需要 Node.js 22 或以上，以及对应的 CLI。
+下方 0.10.0 的安装命令适用于对应标签发布后。已发布的版本见 [GitHub Releases](https://github.com/jacegarage/hjs-agent-hud/releases)。项目未申请 npm 注册表发布权限。请使用完整下载地址或本地 tgz 路径，不能直接按包名安装。macOS 需要 Node.js 22 或以上，以及对应的 CLI。
 
 | 从同一 Release 选择 | 安装后默认使用 | 选择独立窗格 |
 |---|---|---|
-| `hjs-claude-hud-0.9.0.tgz` | `cchud install` 后启动 Claude Code | `ccx` 或 `cchud pane` |
-| `hjs-codex-hud-0.9.0.tgz` | `cxhud inline` | `cxhud` 或 `cxhud pane` |
-| `hjs-antigravity-hud-0.9.0.tgz` | `aghud inline` 或运行一次 `aghud install` 后启动 `agy` | `aghud` 或 `aghud pane` |
+| `hjs-claude-hud-0.10.0.tgz` | `cchud install` 后启动 Claude Code | `ccx` 或 `cchud pane` |
+| `hjs-codex-hud-0.10.0.tgz` | `cxhud inline` | `cxhud` 或 `cxhud pane` |
+| `hjs-antigravity-hud-0.10.0.tgz` | `aghud inline` 或运行一次 `aghud install` 后启动 `agy` | `aghud` 或 `aghud pane` |
 
 以下两份可选附件专用于缺少完整 Kitty 键盘协议的 tmux，选择与你的 Mac 架构一致的一个即可。它们不是 HUD 安装包，由 `cchud tmux install --binary`、`cxhud tmux install --binary` 或 `aghud tmux install --binary` 自动选择并验证 SHA-256。
 
@@ -131,20 +131,20 @@
 
 ```sh
 # Claude Code
-npm install -g https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.9.0-jace/hjs-claude-hud-0.9.0.tgz
+npm install -g https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.10.0-jace/hjs-claude-hud-0.10.0.tgz
 cchud preview --plain
 
 # Codex
-npm install -g https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.9.0-jace/hjs-codex-hud-0.9.0.tgz
+npm install -g https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.10.0-jace/hjs-codex-hud-0.10.0.tgz
 cxhud inline
 
 # Antigravity
-npm install -g https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.9.0-jace/hjs-antigravity-hud-0.9.0.tgz
+npm install -g https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.10.0-jace/hjs-antigravity-hud-0.10.0.tgz
 aghud install
 agy
 ```
 
-也可以先下载所需文件，用同一 Release 的 [SHA256SUMS.txt](https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.9.0-jace/SHA256SUMS.txt) 核对摘要，再执行 `npm install -g ./包文件名.tgz`。三包可并存、分别升级或卸载。安装包不自动改写宿主配置。内嵌使用共享主题，独立窗格默认继承。运行 `aghud theme --pane set B4b dark` 或 `cxhud theme --pane set B4b dark` 可单独设置两端共用的窗格主题，保存在主题目录的 pane.json。显式指定 HJS_AGENT_HUD_THEME 时该路径优先。
+也可以先下载所需文件，用同一 Release 的 [SHA256SUMS.txt](https://github.com/jacegarage/hjs-agent-hud/releases/download/v0.10.0-jace/SHA256SUMS.txt) 核对摘要，再执行 `npm install -g ./包文件名.tgz`。三包可并存、分别升级或卸载。安装包不自动改写宿主配置。内嵌使用共享主题，独立窗格默认继承。运行 `aghud theme --pane set B4b dark` 或 `cxhud theme --pane set B4b dark` 可单独设置两端共用的窗格主题，保存在主题目录的 pane.json。显式指定 HJS_AGENT_HUD_THEME 时该路径优先。
 
 ### Antigravity CLI
 
@@ -161,6 +161,21 @@ agy
 独立窗格为活动信息留出固定区域，工具增减时上方对话区高度保持不变。宽屏常规 8 行，三分支 12 行，窄屏分别为 12 和 17 行，tmux 下最多约占一半。超出高度会提示隐藏行数。分屏失败回到内嵌。若手动关闭下窗格，下一次上报时在上方显示内嵌，退出 Claude 后自动回收本次面板。运行 `cchud doctor` 检查分屏条件。
 
 内嵌也支持 [refreshInterval](https://code.claude.com/docs/en/statusline)。独立窗格复用最近一次上报，在本机分别约每 3 秒检查 Git、每 1.5 秒更新内存。面板刷新不会反复启动统计插件，也不会自行查询服务端费用和额度。
+
+### Claude Code 状态栏与扩展
+
+使用自有 Claude HUD 启动器时，将下例路径换为已检查的 Node 模块绝对路径。模块将以当前用户权限运行并收到宿主状态数据。不要使用未经核实的脚本。无需插件时直接省略 `--extras` 和 `--provider`。
+
+```sh
+cchud doctor --extras --provider "/path/to/launcher.mjs"
+cchud install --replace --extras --provider "/path/to/launcher.mjs"
+cchud preview --extras --plain
+cchud uninstall
+```
+
+安装前用示例输入探测扩展。失败时保留当前状态栏。自定义入口模式在插件覆盖配置中隐藏认证用户名和个人签名，原配置保持不变。自定义模块仍须自行控制输出。内嵌和 ccx 沿用同一入口。运行时插件异常或超过 2.5 秒无结果，回到基础栏。独立模式按当前会话日志末段统计压缩边界。平均输出按会话输出量除以 API 用时估算，包含等待时间。
+
+三端 macOS 内存估算采用匿名页减可清除页，加锁定页和压缩器实际占用的物理页。缺少计数器时回退到总量减空闲量。该估算只描述物理占用。判断内存压力请查看[活动监视器](https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac)。
 
 运行 `cchud preview --plain` 预览。安装本地包后运行 `cchud install`。已有状态栏时，只有显式传入 `--replace` 才会把旧设置保存为 Claude 配置目录下的 `cchud.previous.json` 并切换。卸载安装包前先运行 `cchud uninstall` 恢复。独立版读取宿主状态和当前会话日志末尾最多 512 KiB，工具统计只代表这段日志。
 
