@@ -121,9 +121,13 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     git('update-ref','refs/remotes/origin/demo/main',base);
     assert.equal((await read('empty')).mirrorCache,'缺镜像记录');
     git('update-ref','refs/remotes/origin/main',base);
-    assert.equal((await read('empty')).cache,'= 同步');
+    const synced = await read('empty');
+    assert.equal(synced.cache,'= 同步');
+    assert.equal(synced.mirrorCache,'= 同步');
     git('commit','--allow-empty','-qm','本地领先','--no-gpg-sign');
-    assert.equal((await read('empty')).cache,'↑1 领先');
+    const ahead = await read('empty');
+    assert.equal(ahead.cache,'↑1 领先');
+    assert.equal(ahead.mirrorCache,'↑1 领先');
     git('update-ref','refs/remotes/origin/main','HEAD');
     const split = await read('empty');
     assert.equal(split.cache,'↑1 领先');
@@ -133,8 +137,10 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     const compact = (git,columns) => buildRows(toViewModel({cwd:repo},{git}),{columns,theme:E4B,compact:true})
         .map(row=>row.map(item=>item.text).join('')).join('\n');
     const status = await gitForSession({cwd:repo,id:'empty'});
-    assert.match(compact(status,120),/主线→远端缓存 ↑1 领先/);
-    assert.match(compact(status,120),/主线→镜像缓存 = 同步/);
+    assert.match(compact({...status,panel:synced},120),/远端主线与镜像 = 同步/);
+    assert.match(compact({...status,panel:ahead},120),/远端主线 ↑1 领先.*远端镜像 ↑1 领先/s);
+    assert.match(compact(status,120),/远端主线 ↑1 领先/);
+    assert.match(compact(status,120),/远端镜像 = 同步/);
     assert.match(compact({...status,panel:undefined},20),/未使用 worktree/);
     git('update-ref','refs/remotes/origin/demo/main',git('commit-tree','HEAD^{tree}','-p','HEAD','-m','远端领先'));
     assert.equal((await read('empty')).cache,'↓1 落后');
@@ -268,10 +274,14 @@ test('各阶段保留方向、列宽和两个汉字的角色，回收时保留�
             const out=lines.map(line=>line.map(x=>x.text).join('')).join('\n');
             const done = ['returned','advanced','delivered'].includes(key);
             assert.match(out, /worktree/);
+            if(key==='delivered') {
+                assert.match(out,/远端主线与镜像 = 同步/);
+                assert.equal(out.match(/远端/g).length,1);
+            }
             if(key==='empty') {
                 assert.match(out,/未使用 worktree/);
-                assert.match(out,/主线→远端缓存 ↑131 领先/);
-                assert.match(out,/主线→镜像缓存 ↑133 领先/);
+                assert.match(out,/远端主线 ↑131 领先/);
+                assert.match(out,/远端镜像 ↑133 领先/);
                 assert.match(branchRows(panel,width,E4B,new Date(),true)[0].map(r=>r.text).join(''),/未使用 worktree/);
             }
             assert.equal(out.includes('worktree 已回收'),done);

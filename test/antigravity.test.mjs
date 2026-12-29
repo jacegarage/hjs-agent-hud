@@ -69,7 +69,7 @@ test('command uses shared theme, optional color and four branch rows alongside t
     assert.match(rows[1], /开发 .*M2 A1/);
     assert.match(rows[2], /集成 .*—/);
     assert.match(rows[3], /主线 .*chore\(theme\):/);
-    assert.match(rows[4], /开发→集成 .*集成→主线 .*远端缓存/);
+    assert.match(rows[4], /开发→集成 .*集成→主线 .*远端主线/);
     assert.match(plain, /Token 16.2k/);
     assert.doesNotMatch(plain, /\x1b|ChatGPT/);
 });

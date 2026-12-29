@@ -352,8 +352,9 @@ function fitText(value, limit) {
 }
 
 function cacheLinks({cache,mirrorCache}) {
-    const links = [['主线→远端缓存',cache]];
-    if (mirrorCache) links.push(['主线→镜像缓存',mirrorCache]);
+    if (cache === '= 同步' && mirrorCache === cache) return [['远端主线与镜像',cache]];
+    const links = [['远端主线',cache]];
+    if (mirrorCache) links.push(['远端镜像',mirrorCache]);
     return links;
 }
 

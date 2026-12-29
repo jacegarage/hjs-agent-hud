@@ -317,11 +317,12 @@ async function branchPanel(cwd, key, status, {all:checkouts, changes}, {first,de
         if (!id) return missing;
         return id === stable.id ? '= 同步' : compare(stable,{id},'远端');
     };
+    const primary = cachedFlow(remote,mirror ? '缺主线远端记录' : '无远端记录');
     const [back, publish, cache, mirrorCache] = await Promise.all([
         task ? compare(task,development,'交回') : '—',
         compare(development,stable,'交付'),
-        cachedFlow(remote,mirror ? '缺主线远端记录' : '无远端记录'),
-        mirror !== undefined && mirror !== remote ? cachedFlow(mirror,'缺镜像记录') : undefined,
+        primary,
+        mirror && mirror === remote ? primary : mirrorName ? cachedFlow(mirror,'缺镜像记录') : undefined,
     ]);
     const current = active ? {...(task.id ? taskView(task,development,changes) : task), linked:true} :
         saved && task?.id === saved.head ? {...task, reclaimed:true} : task;
