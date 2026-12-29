@@ -295,8 +295,16 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
 
     // A three-line surface keeps heading, state and usage first. Additional
     // groups are admitted whole, only when they fit without another wrap.
-    const header = git?.panel ? rows[headerEnd-1] : rows.slice(0, headerEnd).find(line => line.some(item => item.gitLabel))
+    let header = git?.panel ? rows[headerEnd-1] : rows.slice(0, headerEnd).find(line => line.some(item => item.gitLabel))
         ?? rows[0];
+    if (!git?.panel && workspace.worktreeState && !header.some(item => item.text.includes(workspace.worktreeState))) {
+        const state = run(fitText(workspace.worktreeState,columns),theme.label);
+        const branch = 'git:('+git.branch+')';
+        header = [state];
+        if (state.width + separator.width + textWidth(branch) <= columns) {
+            header.push(separator,run(branch,theme.gitBranch));
+        }
+    }
     const state = stateEnd > headerEnd ? rows[headerEnd] : [];
     if (git?.panel) {
         // The footer has three rows. Keep the model even when the branch summary fills one.
@@ -308,6 +316,9 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
     const primary = meterRows.shift() ?? [];
     const extra = [...meterRows];
     if (git?.panel) {
+        for (const [title,value] of cacheLinks(git.panel)) {
+            extra.push([run(title+' '+value,theme.label)]);
+        }
         const refs = [['开发',git.panel.task],['集成',git.panel.development],['主线',git.panel.stable]]
             .filter(([,ref])=>ref?.id).map(([role,ref])=>role+' '+ref.id.slice(0,8));
         if (refs.length) extra.push([run(refs.join(' · '),theme.gitBranch)]);
@@ -340,9 +351,15 @@ function fitText(value, limit) {
     return result + '…';
 }
 
+function cacheLinks({cache,mirrorCache}) {
+    const links = [['主线→远端缓存',cache]];
+    if (mirrorCache) links.push(['主线→镜像缓存',mirrorCache]);
+    return links;
+}
+
 // Each row owns its status. Relationships live on a separate line, never on a branch.
 export function branchRows(panel, columns, theme, now, compact = false) {
-    const {task, development, stable, publish, cache} = panel;
+    const {task, development, stable, publish} = panel;
     const back = task?.detail && panel.back === '= 同步' ? '无新提交' : panel.back;
     const colors = branchPalette(theme);
     theme = {...theme, warning:colors[4],critical:colors[5],label:colors[6]};
@@ -413,8 +430,7 @@ export function branchRows(panel, columns, theme, now, compact = false) {
         }
         rows.push(...wrapGroup(line,columns));
     }
-    const links = [...(task ? [['开发→集成',back]] : []),['集成→主线',publish],['主线→远端缓存',cache]];
-    if (panel.mirrorCache) links.push(['主线→镜像缓存',panel.mirrorCache]);
+    const links = [...(task ? [['开发→集成',back]] : []),['集成→主线',publish],...cacheLinks(panel)];
     const groups = links.map(([title,value])=>[run(title+' ',theme.label),run(value,ink(value),true)]);
     groups.unshift([run(origin,originInk,true)]);
     rows.push(...wrapRow(groups,columns,run(' │ ',theme.label)));

@@ -128,6 +128,14 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     const split = await read('empty');
     assert.equal(split.cache,'↑1 领先');
     assert.equal(split.mirrorCache,'= 同步');
+    const {toViewModel} = await import('../src/view-model.mjs');
+    const {buildRows} = await import('../src/layout.mjs');
+    const compact = (git,columns) => buildRows(toViewModel({cwd:repo},{git}),{columns,theme:E4B,compact:true})
+        .map(row=>row.map(item=>item.text).join('')).join('\n');
+    const status = await gitForSession({cwd:repo,id:'empty'});
+    assert.match(compact(status,120),/主线→远端缓存 ↑1 领先/);
+    assert.match(compact(status,120),/主线→镜像缓存 = 同步/);
+    assert.match(compact({...status,panel:undefined},20),/未使用 worktree/);
     git('update-ref','refs/remotes/origin/demo/main',git('commit-tree','HEAD^{tree}','-p','HEAD','-m','远端领先'));
     assert.equal((await read('empty')).cache,'↓1 落后');
     git('update-ref','refs/remotes/origin/demo/main',git('commit-tree','HEAD^{tree}','-p',base,'-m','另一个提交'));
