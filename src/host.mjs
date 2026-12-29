@@ -1,4 +1,4 @@
-import { taskView, workspaceStatus, flowStatus, remoteStatus } from './branches.mjs';
+import { taskView, workspaceStatus, flowStatus } from './branches.mjs';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { constants, statSync } from 'node:fs';
@@ -145,7 +145,9 @@ async function sessionStatus({ cwd, id, key = hudKey(id), treeHints = [] }, chec
     } catch {
         // No worktree support. Retain the ordinary repository display.
     }
-    return gitForProject(cwd);
+    const status = await gitForProject(cwd);
+    if (status) status.worktreeState = checkouts.all ? '未使用 worktree' : '工作树列表读取失败';
+    return status;
 }
 
 // Approximation of resident app, wired and physically compressed memory.
@@ -221,7 +223,10 @@ export async function resolveGitView(cwd, branch) {
         const scoped = taskIndex > 0 || (taskIndex < 0 && parts.length > 1 &&
             ['dev','develop','main','master','trunk'].includes(parts.at(-1)));
         const choices = local.length || (scoped && !view) ? local : pairs;
-        if (choices.length === 1) return choices[0];
+        if (choices.length === 1) {
+            const pair = choices[0];
+            return pair.prefix && pair.main === pair.prefix+'/main' ? {...pair,mirror:'main'} : pair;
+        }
         if (choices.length) return {notice:'多组候选分支'};
         return view ? {notice:'无匹配分支对'} : {};
     }
@@ -307,12 +312,21 @@ async function branchPanel(cwd, key, status, {all:checkouts, changes}, {first,de
             return flowStatus(phase, a, b, Boolean(saved));
         } catch { return '提交比较失败'; }
     };
-    const [back, publish] = await Promise.all([task ? compare(task,development,'交回') : '—',
-        compare(development,stable,'交付')]);
-    const cache = remoteStatus(stable.id, remote, mirror);
+    const cachedFlow = (id, missing) => {
+        if (id === false) return '缓存读取失败';
+        if (!id) return missing;
+        return id === stable.id ? '= 同步' : compare(stable,{id},'远端');
+    };
+    const [back, publish, cache, mirrorCache] = await Promise.all([
+        task ? compare(task,development,'交回') : '—',
+        compare(development,stable,'交付'),
+        cachedFlow(remote,mirror ? '缺主线远端记录' : '无远端记录'),
+        mirror !== undefined && mirror !== remote ? cachedFlow(mirror,'缺镜像记录') : undefined,
+    ]);
     const current = active ? {...(task.id ? taskView(task,development,changes) : task), linked:true} :
         saved && task?.id === saved.head ? {...task, reclaimed:true} : task;
-    return {task:current, development, stable, back, publish, cache};
+    const worktreeState = status.worktree ? '独立 worktree' : status.worktreeState;
+    return {task:current, development, stable, back, publish, cache, mirrorCache, worktreeState};
 }
 
 export async function gitForSession(options) {

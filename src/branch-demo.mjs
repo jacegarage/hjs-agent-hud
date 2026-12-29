@@ -1,4 +1,4 @@
-import { taskView, workspaceStatus, flowStatus, remoteStatus } from './branches.mjs';
+import { taskView, workspaceStatus, flowStatus } from './branches.mjs';
 
 // Synthetic history shared by both CLI previews and the offline gallery.
 export const scenarios = {
@@ -10,7 +10,7 @@ export const scenarios = {
     delivered: ['已交付', '三行的提交号相同。远端缓存只反映上次获取的记录，不代表实时查询。'],
     conflict: ['冲突与分叉', '先解决任务工作区的冲突，再核对双方独有的提交。分叉本身不代表文件冲突。'],
     behind: ['集成有新提交', '集成分支已包含任务提交，另有 1 笔新提交。任务工作区仍在。'],
-    empty: ['未绑定任务', '没有绑定本会话的任务，省略交回关系。缺少远端记录时无法判断是否一致。'],
+    empty: ['未绑定任务', '本会话未使用 worktree。主线比远端缓存领先 131 笔提交，镜像缓存另列。'],
     single: ['单分支视图', '新仓库默认只显示当前分支和文件改动。'],
     isolated: ['单分支视图 · 独立目录', '会话在独立目录中修改文件，日常目录的工作文件与暂存区保持独立。'],
 };
@@ -38,5 +38,6 @@ export function demoGit(scene='active', now=new Date(2026,0,7,12,25)) {
     return {branch:task?.name ?? stable.name, counts:{}, panel:{task:current,development,stable,
         back:empty ? '—' : flowStatus('交回',saved || behind || same ? 0 : 1,conflict || behind || advanced ? 1 : 0,saved),
         publish:flowStatus('交付',done || empty ? 0 : advanced ? 3 : saved || behind || conflict ? 2 : 1,0),
-        cache:remoteStatus(stable.id,empty ? null : stable.id,conflict ? next.id : stable.id)}};
+        cache:flowStatus('远端',empty ? 131 : 0,conflict ? 1 : 0),
+        mirrorCache:empty ? flowStatus('远端',133,0) : undefined}};
 }

@@ -149,8 +149,10 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
             run(')', theme.git),
         );
     }
-    if (workspace.worktree && !git?.panel?.task?.linked) {
+    if (workspace.worktree && !observed) {
         projectGit.push(run(' · 独立目录 (worktree)',theme.context,true));
+    } else if (!observed && workspace.worktreeState) {
+        projectGit.push(run(' · '+workspace.worktreeState,theme.label));
     }
     if (git?.notice) projectGit.push(run(' · '+git.notice,theme.warning,true));
     const cc = activity.claude;
@@ -345,15 +347,15 @@ export function branchRows(panel, columns, theme, now, compact = false) {
     const colors = branchPalette(theme);
     theme = {...theme, warning:colors[4],critical:colors[5],label:colors[6]};
     const ink = s => /^!|分叉$/.test(s) ? theme.critical : /^(↑|↓|开发中|未提交|\?)/.test(s) ? theme.warning :
-        /^(✓|=|无改动|与主线一致)/.test(s) ? colors[3] : theme.label;
-    const origin = task?.linked ? '独立 worktree' : task?.reclaimed ? 'worktree 已回收' : '';
-    const originInk = task?.reclaimed ? colors[7] : colors[0];
+        /^(✓|=|无改动)/.test(s) ? colors[3] : theme.label;
+    const origin = task?.reclaimed ? 'worktree 已回收' : panel.worktreeState || (task?.linked ? '独立 worktree' : '未使用 worktree');
+    const originInk = task?.reclaimed ? colors[7] : origin === '独立 worktree' ? colors[0] : theme.label;
     const entries = [['开发',task],['集成',development],['主线',stable]];
     const rows = [];
     if (compact) {
         const label = task?.name || '无任务';
         const tail = (task ? (task.reclaimed ? '' : ' │ '+task.state)+' │ 开发→集成 '+back : '')+' │ 集成→主线 '+publish;
-        const prefix = origin ? origin+' ' : '';
+        const prefix = origin+' ';
         const name = fitText(label, Math.max(0,columns-textWidth(tail)-textWidth(prefix)));
         let summary = name ? tail : tail.slice(3);
         const room = columns-textWidth(prefix+name);
@@ -411,9 +413,10 @@ export function branchRows(panel, columns, theme, now, compact = false) {
         }
         rows.push(...wrapGroup(line,columns));
     }
-    const links = [...(task ? [['开发→集成',back]] : []),['集成→主线',publish],['远端缓存',cache]];
+    const links = [...(task ? [['开发→集成',back]] : []),['集成→主线',publish],['主线→远端缓存',cache]];
+    if (panel.mirrorCache) links.push(['主线→镜像缓存',panel.mirrorCache]);
     const groups = links.map(([title,value])=>[run(title+' ',theme.label),run(value,ink(value),true)]);
-    if (origin) groups.unshift([run(origin,originInk,true)]);
+    groups.unshift([run(origin,originInk,true)]);
     rows.push(...wrapRow(groups,columns,run(' │ ',theme.label)));
     return rows;
 }

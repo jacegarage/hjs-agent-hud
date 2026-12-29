@@ -10,7 +10,7 @@ export function flowStatus(phase, a, b, returned = false) {
 
     if (![a,b].every(n=>Number.isSafeInteger(n) && n>=0)) return '提交计数无效';
     if (a && b) return '↑'+a+' ↓'+b+' 分叉';
-    if (a) return '↑'+a+' 待'+phase;
+    if (a) return '↑'+a+(phase === '远端' ? ' 领先' : ' 待'+phase);
     if (phase === '交回' && returned) return b ? '✓ 已交回 · 集成新增 '+b : '✓ 已交回';
     return b ? '↓'+b+' 落后' : '= 同步';
 }
@@ -26,14 +26,4 @@ export function taskView(task, dev, {counts,names,conflicts}) {
     if (same) return {...task,state:codes ? '开发中' : '已就绪', codes, total,
         base:codes ? undefined : dev.name, detail:codes ? codes+' · '+preview : '基于 '+task.id.slice(0,8)+'（'+dev.name+'）'};
     return codes ? {...task,state:'开发中 '+codes, codes, total} : task;
-}
-
-export function remoteStatus(stable, remote, mirror) {
-    if (remote === false || mirror === false) return '缓存读取失败';
-    if (!stable) return '主线提交不可读';
-    if (remote && mirror && remote !== mirror) return '! 两条远端记录不同';
-    if ([remote,mirror].some(id => id && id !== stable)) return '! 与主线不同';
-    if (!remote && !mirror) return '无远端记录';
-    if (!remote) return '缺主线远端记录';
-    return mirror === null ? '缺镜像记录' : '与主线一致';
 }

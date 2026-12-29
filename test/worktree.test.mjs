@@ -54,6 +54,7 @@ test('分屏 HUD 按会话切换分支和变更，回收后恢复启动目录', 
         },
     })+'\n', {});
     assert.match(await frame(), /git:\(display !1\)/);
+    assert.match(await frame(), /未使用 worktree/);
     await assert.rejects(bindWorktree(repo, hudKey('one')));
     cli('cxhud', ['bind'], a, '', {CODEX_THREAD_ID:'one'});
     cli('aghud', ['bind'], b, '', {HJS_HUD_SESSION:'two'});
@@ -62,7 +63,9 @@ test('分屏 HUD 按会话切换分支和变更，回收后恢复启动目录', 
     assert.match(cx(), /feature\/a \?1/);
     assert.match(ag(), /git:\(feature\/b \+1\)/);
     assert.deepEqual(await gitForSession({cwd:repo, key:hudKey('two')}), {branch:'feature/b', counts:{'+':1}, worktree:b});
-    assert.deepEqual(await gitForSession({cwd:repo, id:'unrelated'}), {branch:'display', counts:{'!':1}});
+    assert.deepEqual(await gitForSession({cwd:repo, id:'unrelated'}), {
+        branch:'display', counts:{'!':1}, worktreeState:'未使用 worktree',
+    });
     assert.deepEqual(await gitForSession({cwd:b}), {branch:'feature/b', counts:{'+':1}, worktree:b});
     git('worktree', 'remove', '--force', a);
     assert.match(await frame(), /git:\(display !1\)/);
@@ -113,6 +116,27 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     const read = async id=>(await gitForSession({cwd:repo,id})).panel;
     const initial = await read('empty');
     assert.equal(initial.back,'—');
+    assert.equal(initial.worktreeState,'未使用 worktree');
+    const base = git('rev-parse','HEAD');
+    git('update-ref','refs/remotes/origin/demo/main',base);
+    assert.equal((await read('empty')).mirrorCache,'缺镜像记录');
+    git('update-ref','refs/remotes/origin/main',base);
+    assert.equal((await read('empty')).cache,'= 同步');
+    git('commit','--allow-empty','-qm','本地领先','--no-gpg-sign');
+    assert.equal((await read('empty')).cache,'↑1 领先');
+    git('update-ref','refs/remotes/origin/main','HEAD');
+    const split = await read('empty');
+    assert.equal(split.cache,'↑1 领先');
+    assert.equal(split.mirrorCache,'= 同步');
+    git('update-ref','refs/remotes/origin/demo/main',git('commit-tree','HEAD^{tree}','-p','HEAD','-m','远端领先'));
+    assert.equal((await read('empty')).cache,'↓1 落后');
+    git('update-ref','refs/remotes/origin/demo/main',git('commit-tree','HEAD^{tree}','-p',base,'-m','另一个提交'));
+    assert.equal((await read('empty')).cache,'↑1 ↓1 分叉');
+    git('switch','-q','--detach',base);
+    git('branch','-f','demo/main',base);
+    git('switch','-q','demo/main');
+    git('update-ref','-d','refs/remotes/origin/demo/main');
+    git('update-ref','-d','refs/remotes/origin/main');
     git('switch','-q','-c','demo/fix/in-place');
     assert.equal((await read('empty')).task,undefined);
     git('switch','-q','demo/main');
@@ -199,19 +223,14 @@ test('保留任意原始提交标题，只有列宽不足才截断', async ()=>{
 });
 
 test('冲突只计冲突项，双向分叉、回执和缓存分别核对',async()=>{
-    const {workspaceStatus,flowStatus,remoteStatus}=await import('../src/branches.mjs');
+    const {workspaceStatus,flowStatus}=await import('../src/branches.mjs');
     assert.equal(workspaceStatus({counts:{U:2,'?':3}}),'! 冲突 2');
     assert.equal(flowStatus('交回',0,3,false),'↓3 落后');
     assert.equal(flowStatus('交回',0,12,true),'✓ 已交回 · 集成新增 12');
     assert.equal(flowStatus('交回',1,2,true),'↑1 ↓2 分叉');
     assert.equal(flowStatus('交回',1,0,true),'↑1 待交回');
     assert.equal(flowStatus('交付',0,3),'↓3 落后');
-    assert.equal(remoteStatus('a','b',null),'! 与主线不同');
-    assert.equal(remoteStatus('a','b','a'),'! 两条远端记录不同');
-    assert.equal(remoteStatus('a','a','a'),'与主线一致');
-    assert.equal(remoteStatus('a','a',undefined),'与主线一致');
-    assert.equal(remoteStatus('a','a',null),'缺镜像记录');
-    assert.equal(remoteStatus('a',false,null),'缓存读取失败');
+    assert.equal(flowStatus('远端',131,0),'↑131 领先');
 });
 
 test('离线预览的场景、配色与终端布局同步',()=>{
@@ -240,7 +259,13 @@ test('各阶段保留方向、列宽和两个汉字的角色，回收时保留�
             assert.equal(new Set(lines.slice(0,3).map(row=>row[1].width)).size,1);
             const out=lines.map(line=>line.map(x=>x.text).join('')).join('\n');
             const done = ['returned','advanced','delivered'].includes(key);
-            assert.equal(out.includes('worktree'),key!=='empty');
+            assert.match(out, /worktree/);
+            if(key==='empty') {
+                assert.match(out,/未使用 worktree/);
+                assert.match(out,/主线→远端缓存 ↑131 领先/);
+                assert.match(out,/主线→镜像缓存 ↑133 领先/);
+                assert.match(branchRows(panel,width,E4B,new Date(),true)[0].map(r=>r.text).join(''),/未使用 worktree/);
+            }
             assert.equal(out.includes('worktree 已回收'),done);
             if(done) {
                 assert.ok(lines[3][0].text.startsWith('worktree 已回收'));
@@ -323,6 +348,7 @@ test('默认视图按启动分支和会话工作树区分不同前缀', async t 
     assert.equal(panel.stable.name,'jacehou/main');
     git('config','--local','hjs.hudPrefix','jace');
     assert.equal((await read()).panel.task,undefined);
+    assert.equal((await read()).panel.worktreeState,'独立 worktree');
     git('config','--local','hjs.hudView','single');
     assert.equal((await read()).panel,undefined);
 });
