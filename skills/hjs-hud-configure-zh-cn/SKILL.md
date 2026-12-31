@@ -17,7 +17,7 @@ description: 配置、预览或诊断 HJS Codex HUD。用户提到给 HUD 换主
 ## 同一目录有多个会话
 
 1. 给当前会话提供命令前，先查 HUD 私有登记中同目录、owner 与 pid 都存活的记录。进程号用 pid，不用 owner。对照目标会话标识，不能按候选顺序、进程号大小或目录猜测。
-2. 用插件的 `src/session-store.mjs` 中的 readControl 读取候选登记。有 sessionId 时精确核对，并按 `src/watch.mjs` 用 verifySessionFile 或 findSessionFile 核验。启动器没有 sessionId 时，调用 `src/system.mjs` 的 findSessionFile(pid, home)，用返回的主日志文件名末尾与目标 CODEX_THREAD_ID 完整比对。只输出匹配结果，不打印日志正文、路径或会话标识。
+2. 用插件的 `src/session-store.mjs` 中的 readControl 读取候选登记。有 sessionId 时精确核对，并按 `src/watch.mjs` 用 verifySessionFile 或 findSessionFile 核验。启动器没有 sessionId 时，调用 `src/system.mjs` 的 findSessionFile(pid, home)，再用同模块的 verifySessionFile(file, home, CODEX_THREAD_ID) 核对返回文件的主会话标识。文件名可能有附加编号，不能用文件名后缀判断归属。只输出匹配结果，不打印日志正文、路径或会话标识。
 3. 唯一匹配后给出填好实际数字的 `HJS_HUD_WORKTREES=all cxhud watch PID`。未能唯一匹配时说明原因，请用户在目标对话里发起核对，或用终端设备号区分。进程退出、会话切换或重启后重新核对。不要保存或复用旧 PID。
 
 结尾说明实际验证结果和配置文件路径。不要把真实会话内容放进示例，不代替用户信任钩子，不默认安装系统依赖。

@@ -164,6 +164,10 @@ test('session binding ignores read-only, subagent and outside-home rollout files
     assert.equal(rootRolloutFromOpenFiles(input + fields('w', root), directory), root);
     assert.equal(rootRolloutFromOpenFiles(input + fields('w', root), directory, 'different'), undefined);
     assert.equal(verifySessionFile(root, directory, 'home'), root);
+    const resumed = join(directory, 'sessions', 'rollout-home-extra.jsonl');
+    await writeFile(resumed, entry('session_meta', {id:'home'}));
+    assert.equal(verifySessionFile(resumed, directory, 'home'), resumed);
+    assert.equal(verifySessionFile(resumed, directory, 'extra'), undefined);
     assert.equal(verifySessionFile(root, directory, 'sub'), undefined);
     assert.equal(verifySessionFile(subagent, directory, 'sub'), undefined);
     assert.equal(verifySessionFile(link, directory, 'outside'), undefined);
