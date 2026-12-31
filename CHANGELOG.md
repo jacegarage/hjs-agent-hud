@@ -1,8 +1,24 @@
 # 更新记录
 
-## 未发布
+## 0.13.0
 
 - 同一会话的跨仓工作树支持冲突汇总和独立窗格展开，单仓布局不变。
+- 窄屏优先显示冲突文件总数和不可读目录数。使用支持会话索引的建树工具时，可用 `HJS_HUD_WORKTREES=all cxhud watch` 查看逐仓详情。仅使用 Git 或 bind 的用户仍显示当前仓库。
+
+### 选择安装包
+
+三个 HUD 包均支持 Apple 芯片和 Intel Mac，需要 Node.js 22 或更高版本和相应的 CLI。按需下载，可并存。在下载目录执行对应命令。
+
+| 附件 | 安装与使用 |
+|---|---|
+| `hjs-claude-hud-0.13.0.tgz` | `npm install -g ./hjs-claude-hud-0.13.0.tgz`，用 `ccx` 分屏。需要内嵌时运行 `cchud install`。 |
+| `hjs-codex-hud-0.13.0.tgz` | `npm install -g ./hjs-codex-hud-0.13.0.tgz`，用 `cxhud inline` 内嵌或 `cxhud pane` 分屏。 |
+| `hjs-antigravity-hud-0.13.0.tgz` | `npm install -g ./hjs-antigravity-hud-0.13.0.tgz`，用 `aghud inline` 内嵌或 `aghud pane` 分屏。 |
+| `hjs-tmux-kitty-macos-arm64-f97f6524.tar.gz` | Apple 芯片 Mac 可选分屏组件，建议 macOS 15 以上。用下方命令按架构自动安装。 |
+| `hjs-tmux-kitty-macos-x86_64-f97f6524.tar.gz` | Intel Mac 可选分屏组件，建议 macOS 15 以上。用下方命令按架构自动安装。 |
+| `SHA256SUMS.txt` | 两种架构通用的校验清单，无需安装。下载全部五个包后运行 `shasum -a 256 -c SHA256SUMS.txt`。 |
+
+仅在分屏需要补充 Kitty 键盘协议支持时，任选已安装的入口运行 `cchud tmux install --binary`、`cxhud tmux install --binary` 或 `aghud tmux install --binary`。组件来自 tmux 固定提交 `f97f65247cce4dd380d29273e223effdd41e474a`，包含所需运行库和许可证，内嵌模式无需安装。
 
 ## 0.12.0
 

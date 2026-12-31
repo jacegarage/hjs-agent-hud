@@ -9,6 +9,7 @@ description: 配置、预览或诊断 HJS Codex HUD。用户提到给 HUD 换主
 
 - **终端命令**：需要在普通终端共用已安装的插件时，从插件根目录执行 `node scripts/cxhud.cjs install --existing`，再用 `type -a cxhud` 确认指向 `~/.local/bin/cxhud`。该命令支持 `cxhud update`，更新后检查 `cxhud --version` 和 `cxhud doctor`。仅在明确要求移除插件和入口时运行 `cxhud uninstall`。独立包按原安装方式维护。
 - **看效果**：运行 `preview --plain`。结果使用合成数据。要看渐变，给用户同一程序的 `preview --visual` 命令，由用户在支持图形的终端执行。
+- **跨仓工作树**：默认汇总本会话的其他仓库和冲突文件数。用 `HJS_HUD_WORKTREES=all cxhud watch` 在独立终端展开，取消变量后重启恢复摘要。内嵌三行只展示摘要。仅支持建树工具已登记会话索引的工作树，单独 bind 只绑定当前仓。缺项先核对工作树是否仍在及会话归属，再用建树工具检查并恢复索引。不要输出私有绝对路径。
 - **查看配置**：运行 `theme show`。询问可用配色时运行 `theme list`。主题编号可跟进度条样式 a–e，省略时使用 a。a 是带交错点阵的方块，b 是斜块，c 是线条，d 是圆点，e 是方点。
 - **换主题**：先将用户给出的名字或编号和 `theme list` 匹配。唯一匹配且用户明确要求应用时，运行 `theme set <编号> [dark|light]`，再用 `theme show` 和 `preview --plain` 验证。例如“换成浅色橙柚薄荷”对应 `theme set B2b light`。有多个候选时给少量选项。导入用户指定的文件用 `theme import <路径>`。仅调整一个颜色或进度条时，先读取当前配置，再用输出中的 `theme` 对象生成临时 JSON，用 `theme import` 验证并应用，保留其余字段。配置落在 HUD 自有配置文件，尊重用户设置的环境变量路径，不修改 Codex 全局配置。
 - **排查连接**：运行 `doctor`。其中的终端状态只代表命令执行的环境。插件的 HUD 显示用 `codex --no-daemon` 启动。请让用户在 `/hooks` 审查并信任插件的两个会话钩子，再开始或恢复会话。cmux 或已有 tmux 会自动分屏。普通终端可用上述绝对路径运行 `pane`（需要 tmux），或在第二个独立 shell 进入同一目录后运行 `watch`，重名会话按提示指定 PID。
