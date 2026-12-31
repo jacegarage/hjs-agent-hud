@@ -1,10 +1,25 @@
 # 更新记录
 
-## 未发布
+## 0.12.0
 
-- 2027-01-01 01:28:36 CST (UTC+8) 默认采用 E4a 点阵方块，保留显式配置。独立窗格常驻显示主机名，同步刷新预览页和三张示例图。
+- 默认主题改为 E4a。进度条已用部分为实心方块，剩余部分为交错点阵。已有的自定义样式继续生效。
+- 独立窗格从启动到运行、空闲都显示主机名。主题预览页和 README 的三张示例图同步更新。
+- Codex 插件内置终端命令的安装、离线接入、更新与卸载入口，保护同名文件和用户修改。
 
-- 2026-12-31 17:55:59 CST (UTC+8) 增加 Codex 插件和终端命令的一体化安装、离线接入、更新与卸载。保护同名文件及用户修改。
+### 选择安装包
+
+三个 HUD 包均支持 Apple 芯片和 Intel Mac，需要 Node.js 22 或更高版本和相应的 CLI。按需下载，可并存。在下载目录执行对应命令。
+
+| 附件 | 安装与使用 |
+|---|---|
+| `hjs-claude-hud-0.12.0.tgz` | `npm install -g ./hjs-claude-hud-0.12.0.tgz`，用 `ccx` 分屏。需要内嵌时运行 `cchud install`。 |
+| `hjs-codex-hud-0.12.0.tgz` | `npm install -g ./hjs-codex-hud-0.12.0.tgz`，用 `cxhud inline` 内嵌或 `cxhud pane` 分屏。 |
+| `hjs-antigravity-hud-0.12.0.tgz` | `npm install -g ./hjs-antigravity-hud-0.12.0.tgz`，用 `aghud inline` 内嵌或 `aghud pane` 分屏。 |
+| `hjs-tmux-kitty-macos-arm64-f97f6524.tar.gz` | Apple 芯片 Mac 可选分屏组件，建议 macOS 15 以上。用下方命令按架构自动安装。 |
+| `hjs-tmux-kitty-macos-x86_64-f97f6524.tar.gz` | Intel Mac 可选分屏组件，建议 macOS 15 以上。用下方命令按架构自动安装。 |
+| `SHA256SUMS.txt` | 两种架构通用的校验清单，无需安装。下载全部五个包后运行 `shasum -a 256 -c SHA256SUMS.txt`。 |
+
+仅在分屏需要补充 Kitty 键盘协议支持时，任选已安装的入口运行 `cchud tmux install --binary`、`cxhud tmux install --binary` 或 `aghud tmux install --binary`。组件来自 tmux 固定提交 `f97f65247cce4dd380d29273e223effdd41e474a`，包含所需运行库和许可证，内嵌模式无需安装。
 
 ## 0.11.1
 
