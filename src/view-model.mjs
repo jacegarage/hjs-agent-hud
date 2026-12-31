@@ -101,7 +101,7 @@ export function toViewModel(data, { git, memory, config = {}, title } = {}) {
         workspace: {
             cwd, hostname: data.hostname, project: typeof cwd === 'string' ? cwd.replace(/\/+$/, '').split('/').pop() : undefined,
             worktree: git?.worktree, worktreeState: git?.worktreeState,
-            git: git?.branch ? { branch: git.branch, ...(git.notice ? {notice:git.notice} : {}), counts: { ...git.counts }, ...(git.panel ? {panel:git.panel} : {}) } : undefined,
+            git: git?.branch ? { branch: git.branch, ...(git.trees ? {trees:git.trees} : {}), ...(git.notice ? {notice:git.notice} : {}), counts: { ...git.counts }, ...(git.panel ? {panel:git.panel} : {}) } : undefined,
         },
         usage: {
             context: percent(data.context), used: number(data.used), quotas, tokens, cacheHit,

@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const { version, type, license, repository, engines, os } =
     JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const core = ['branches', 'branch-demo', 'cli', 'host', 'launcher', 'layout', 'pane', 'render', 'session-store', 'terminal', 'theme', 'tmux-setup', 'view-model'];
+const core = ['branches', 'branch-demo', 'cli', 'host', 'session-trees', 'launcher', 'layout', 'pane', 'render', 'session-store', 'terminal', 'theme', 'tmux-setup', 'view-model'];
 const targets = {
     claude: { command: 'cchud', label: 'Claude Code', modules: ['claude', 'claude-pane', 'status-pane', 'status-config'] },
     codex: { command: 'cxhud', label: 'Codex', modules: ['codex-footer', 'demo', 'plugin-session', 'rollout', 'system', 'watch'] },

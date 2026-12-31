@@ -158,6 +158,18 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
     const cc = activity.claude;
     const segments = (lines, color) => (lines ?? []).flatMap(line =>
         line.split(' │ ').map(part=>[run(part,part.startsWith('⚠') ? theme.warning : color)]));
+    const trees = git?.trees;
+    const conflicts = trees?.items.reduce((n,t)=>n+(t.conflicts||0),0);
+    const errors = trees?.items.filter(t=>t.error).length;
+    const alert = [conflicts && conflicts+' 冲突',errors && errors+' 异常'].filter(Boolean).join(' · ');
+    const scope = trees && (trees.others ? '另 '+trees.others+' 仓' : trees.items.length+' 棵工作树');
+    const summary = trees && run([scope,alert].filter(Boolean).join(' · '),
+        conflicts ? theme.critical : errors ? theme.warning : theme.label,true);
+    if (summary && !compact) {
+        if (alert && textWidth(project)+summary.width+3>columns) {
+            rows.push([run(fitText(alert+' · '+scope,columns),summary.color,true)]);
+        } else projectGit.splice(project ? 1 : 0,0,...(project ? [dot] : []),summary);
+    }
     const heading = [model, projectGit,...segments(cc?.identity,theme.label)];
     if (!compact && workspace.hostname) heading.push([run(safeText(workspace.hostname), theme.label)]);
     const title = compact ? '' : safeText(session.title).trim();
@@ -174,6 +186,17 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
         add(...heading);
     }
 
+    if (trees && !compact && process.env.HJS_HUD_WORKTREES === 'all') {
+        for (const item of trees.items) {
+            const state = item.error || [item.conflicts && item.conflicts+' 冲突',
+                item.changed ? item.changed+' 项修改' : '干净',item.phase].filter(Boolean).join(' · ');
+            const color = item.conflicts ? theme.critical : item.error ? theme.warning : theme.label;
+            const detail = [item.name,item.branch].filter(Boolean).join(' · ');
+            const room = columns-textWidth(state)-3;
+            if (room>=textWidth(detail)) rows.push([run(detail,theme.project),separator,run(state,color)]);
+            else rows.push([run(fitText(state,columns),color,true)],[run(fitText(detail,columns),theme.project)]);
+        }
+    }
     if (git?.panel) rows.push(...branchRows(git.panel,columns,theme,now,compact));
     const headerEnd = rows.length;
     const details = [
@@ -304,6 +327,13 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
         if (state.width + separator.width + textWidth(branch) <= columns) {
             header.push(separator,run(branch,theme.gitBranch));
         }
+    }
+    if (summary) {
+        const prefix = [alert,scope].filter(Boolean).join(' · ');
+        const branch = [project,git.branch,git.panel?.task?.state,git.panel?.back].filter(Boolean).join(' · ');
+        header = [run(fitText(prefix,columns),summary.color,true)];
+        const room = columns-widthOf(header)-separator.width;
+        if (room>0) header.push(separator,run(fitText(branch,room),theme.gitBranch));
     }
     const state = stateEnd > headerEnd ? rows[headerEnd] : [];
     if (git?.panel) {

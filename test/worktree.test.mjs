@@ -370,3 +370,71 @@ test('默认视图按启动分支和会话工作树区分不同前缀', async t 
     git('config','--local','hjs.hudView','single');
     assert.equal((await read()).panel,undefined);
 });
+
+test('同会话四仓离线汇总，隔离其他会话，优先显示冲突，跟随移动与回收', async t => {
+    const {symlinkSync,renameSync} = await import('node:fs');
+    const {buildRows} = await import('../src/layout.mjs');
+    const {textWidth} = await import('../src/terminal.mjs');
+    const home = realpathSync(mkdtempSync(join(tmpdir(),'hud-private-')));
+    const env = {...process.env};
+    t.after(()=>{process.env=env; rmSync(home,{recursive:true,force:true});});
+    Object.assign(process.env,{HOME:home,GIT_ALLOW_PROTOCOL:'',GIT_CONFIG_NOSYSTEM:'1'});
+    delete process.env.HJS_HUD_WORKTREES;
+    const key = hudKey('ours'), index = join(home,'.cache','hjs-agent-hud','worktrees',key);
+    mkdirSync(index,{recursive:true,mode:0o700});
+    const cwd = join(home,'wiki');
+    const read = createHudReader({root:cwd,key,memory:()=>undefined});
+    const snapshot = {host:'Codex',cwd,id:'ours'};
+    const probe = () => gitForSession({cwd,key});
+    const trees = [];
+    for (const name of ['wiki','rules','frontend','converter','unrelated']) {
+        const repo = join(home,name), tree = repo+'-task';
+        mkdirSync(repo);
+        const git = (...args)=>execFileSync('git',['-C',repo,'-c','user.name=Test','-c','user.email=test@example.invalid',...args],{encoding:'utf8'}).trim();
+        git('init','-q','-b','jace/main');
+        writeFileSync(join(repo,'file'),'base');
+        git('add','file');
+        git('commit','-qm','base');
+        git('branch','jace/dev');
+        const head = git('rev-parse','HEAD');
+        git('worktree','add','-qb','jace/feature/'+name,tree);
+        const gd = git('-C',tree,'rev-parse','--absolute-git-dir');
+        const record = join(gd,'hjs-task.json');
+        const task = {repo,path:tree,owner:name==='unrelated'?hudKey('other'):key,archived:head};
+        writeFileSync(record,JSON.stringify(task));
+        writeFileSync(join(gd,'hjs-hud-'+key),'');
+        symlinkSync(gd,join(index,hudKey(name)));
+        trees.push({git,tree,record,task});
+        if (name==='wiki') {
+            assert.equal((await probe()).trees,undefined);
+            symlinkSync(gd,join(index,hudKey('duplicate')));
+            symlinkSync(repo+'-gone',join(index,hudKey('gone')));
+        }
+        if (name==='frontend' || name==='converter') {
+            const blob = git('rev-parse','HEAD:file');
+            execFileSync('git',['-C',tree,'update-index','--index-info'],{
+                input:'0 '+ '0'.repeat(40)+'\tfile\n100644 '+blob+' 2\tfile\n100644 '+blob+' 3\tfile\n'});
+        }
+    }
+    const {tree,git,record,task} = trees[1];
+    git('worktree','move',tree,tree+'-renamed');
+    git('-C',tree+'-renamed','mv','file','new');
+    writeFileSync(record,JSON.stringify({...task,returned:task.archived}));
+    const vm = await read(snapshot);
+    const frame = (columns,compact=false)=>buildRows(vm,{columns,compact,theme:DEFAULT_THEME})
+        .map(line=>line.map(r=>r.text).join('')).join('\n');
+    assert.equal(vm.workspace.git.trees.items.length,4);
+    assert.match(frame(120),/wiki · 另 3 仓 · 2 冲突/);
+    assert.doesNotMatch(frame(120),/frontend|unrelated|hud-private/);
+    for (const compact of [true,false]) assert.match(frame(18,compact).split('\n')[0],/2 冲突/);
+    process.env.HJS_HUD_WORKTREES='all';
+    assert.match(frame(120),/rules · jace\/feature\/rules .*1 项修改 · 已交回/);
+    assert.match(frame(120),/frontend .*1 冲突 .*已归档/);
+    assert.doesNotMatch(frame(120),/unrelated|hud-private/);
+    assert.ok(frame(32).split('\n').every(line=>textWidth(line)<=32));
+    renameSync(tree+'-renamed',tree);
+    assert.ok((await probe()).trees.items.some(item=>item.error));
+    renameSync(tree,tree+'-renamed');
+    git('worktree','remove','--force',tree+'-renamed');
+    assert.equal((await probe()).trees.others,2);
+});

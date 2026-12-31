@@ -1,3 +1,4 @@
+import { sessionTrees } from './session-trees.mjs';
 import { taskView, workspaceStatus, flowStatus } from './branches.mjs';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -334,6 +335,9 @@ export async function gitForSession(options) {
     const checkouts = {};
     const status = await sessionStatus(options, checkouts);
     if (!status) return status;
+    const key = options.key ?? hudKey(options.id);
+    const trees = await sessionTrees(key, options.cwd, status, {gitDir,gitForProject}).catch(()=>undefined);
+    if (trees) status.trees = trees;
     try {
         const view = await resolveGitView(options.cwd, status.branch);
         if (view.notice) return {...status,notice:view.notice};
