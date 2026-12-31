@@ -206,3 +206,21 @@ test('theme commands share the gallery and reject changes before replacing the l
     await assert.rejects(saveTheme({ barStyle: 'invalid' }, env));
     assert.equal(loadTheme(env).barStyle, 'b');
 });
+
+test('同目录多个会话须指定 PID，展开工作树不会替用户选择会话', async t => {
+    const cwd = await temp(t);
+    const saved = process.env;
+    process.env = {...saved, TMPDIR:cwd, TMP:cwd, TEMP:cwd, HJS_HUD_WORKTREES:'all'};
+    t.after(()=>{ process.env = saved; });
+    for (const pid of [process.pid, process.ppid]) {
+        const dir = await newControlDirectory();
+        await writeFile(join(dir,'session.json'),JSON.stringify({pid,owner:process.pid,home:cwd,cwd}),{mode:0o600});
+    }
+    await assert.rejects(chooseSession(undefined,cwd),error=>{
+        assert.match(error.message,/多个会话.*watch.*PID/);
+        for (const pid of [process.pid,process.ppid]) assert.ok(error.message.includes(String(pid)));
+        return true;
+    });
+    for (const pid of [process.pid,process.ppid]) assert.equal((await chooseSession(pid,cwd)).pid,pid);
+    await assert.rejects(chooseSession(99999999,cwd),/找不到已接入 HUD/);
+});
