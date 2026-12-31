@@ -27,7 +27,7 @@ const help = `HJS Agent HUD · cxhud ${version}
   cxhud pane [Codex 参数]      独立 HUD 窗格
   cxhud watch [PID]         在另一个终端窗格打开 HUD
   cxhud preview             显示合成示例
-  cxhud preview --visual    在独立屏幕预览 E4b，按 Ctrl+C 退出
+  cxhud preview --visual    在独立屏幕预览当前窗格主题，按 Ctrl+C 退出
   cxhud render <日志>        从指定会话日志输出 HUD
   cxhud theme list|show|set|import  查看或设置主题
   cxhud bind               在当前独立工作树内关联本会话
@@ -55,6 +55,7 @@ async function preview(args) {
     const theme = loadTheme(paneEnvironment());
     const { data, now } = demoSession();
     data.workspace.git = demoGit();
+    data.workspace.hostname = 'demo-mac';
     if (!values.visual) return printRows(data, theme, values, now);
     if (!process.stdout.isTTY || values.columns) throw new Error('图形预览需要终端，列宽由实际窗格决定。');
     const graphics = !values.plain && supportsGraphics();

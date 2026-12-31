@@ -44,15 +44,9 @@ export function textWidth(text) {
     return total;
 }
 
-export function meterText(run) {
-    // A shade character can collapse to a solid tint in terminal UIs.
-    // Braille dots keep style A's staggered pattern on the ANSI path.
-    return run.meter === 'a' ? run.text.replaceAll('░', '⢕') : run.text;
-}
-
 function visibleRun(run, ansi) {
     if (!ansi || !run.color && !run.bold) return run.text;
-    const text = meterText(run);
+    const text = run.text;
     const commands = [];
     if (run.bold) commands.push('1');
     if (run.color) commands.push('38;2;' + rgb(run.color).join(';'));

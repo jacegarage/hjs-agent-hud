@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -5,7 +6,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { supportsTitleForwarding } from './launcher.mjs';
 import { renderHud } from './render.mjs';
-import { clearGraphics, supportsGraphics } from './terminal.mjs';
+import { clearGraphics, safeText, supportsGraphics } from './terminal.mjs';
 import { loadTheme, paneEnvironment } from './theme.mjs';
 import { endControl, running } from './session-store.mjs';
 
@@ -32,7 +33,8 @@ export async function syncPrivateTmuxTitle(title, env = process.env, run = exec)
 export function renderPane(data, { theme, graphics, ansi, now } = {}) {
     const columns = Math.max(12, process.stdout.columns || 100);
     const height = Math.max(1, process.stdout.rows || 12);
-    return HOME_CLEAR + renderHud(data, { theme, columns, rows: height, graphics, ansi, now });
+    const workspace = { ...data.workspace, hostname: data.workspace.hostname || hostname() };
+    return HOME_CLEAR + renderHud({ ...data, workspace }, { theme, columns, rows: height, graphics, ansi, now });
 }
 
 export async function watchPane(control, read, { host, useAlternateScreen = false, delay = 1800 }) {
@@ -65,7 +67,7 @@ export async function watchPane(control, read, { host, useAlternateScreen = fals
                     lastTitle = nextTitle;
                 }
             }
-            const frame = data ? renderPane(data, { theme, graphics, ansi }) : HOME_CLEAR + '等待 ' + host + ' 会话…';
+            const frame = data ? renderPane(data, { theme, graphics, ansi }) : HOME_CLEAR + safeText(hostname()) + ' │ 等待 ' + host + ' 会话…';
             if (frame !== previous) {
                 process.stdout.write(frame);
                 previous = frame;

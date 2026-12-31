@@ -9,7 +9,7 @@ import { demoAntigravity } from '../src/antigravity.mjs';
 import { toViewModel } from '../src/view-model.mjs';
 import { renderHud } from '../src/render.mjs';
 import { textWidth } from '../src/terminal.mjs';
-import { E4B } from '../src/theme.mjs';
+import { DEFAULT_THEME } from '../src/theme.mjs';
 
 const now = new Date(2026, 0, 7, 12, 25);
 const entry = fileURLToPath(new URL('../bin/aghud.mjs', import.meta.url));
@@ -32,7 +32,7 @@ test('converts remaining quota into usage, with explicit reset units', () => {
     assert.equal(data.context, 31);
     assert.equal(data.planLabel, 'Pro');
     assert.equal(data.subagents, 1);
-    assert.match(renderHud(toViewModel(data), { columns: 100, theme: E4B, ansi: false }), /子代理 1/);
+    assert.match(renderHud(toViewModel(data), { columns: 100, theme: DEFAULT_THEME, ansi: false }), /子代理 1/);
     assert.equal(data.tokens.input_tokens, 12800);
 });
 
@@ -53,7 +53,7 @@ test('embedded output respects width and does not own or clear the screen', () =
     const data = antigravitySession(input, now);
     const vm = toViewModel(data, { git: { branch: '任务'.repeat(120) } });
     for (const columns of [12, 32, 60, 80, 100, 140]) {
-        const s = renderHud(vm, { columns, theme: E4B, now, embedded: true, graphics: true, ansi: false });
+        const s = renderHud(vm, { columns, theme: DEFAULT_THEME, now, embedded: true, graphics: true, ansi: false });
         assert.doesNotMatch(s, /\x1b|ChatGPT/);
         assert.ok(s.split('\n').every(line => textWidth(line) <= columns));
     }

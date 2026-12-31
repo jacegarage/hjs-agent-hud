@@ -5,7 +5,7 @@ import { buildRows } from './layout.mjs';
 import { loadTheme } from './theme.mjs';
 import { createHudReader } from './view-model.mjs';
 import { version } from './cli.mjs';
-import { meterText, safeText } from './terminal.mjs';
+import { safeText } from './terminal.mjs';
 
 const uri = 'ui://hjs-agent-hud/footer';
 const tool = {
@@ -47,7 +47,7 @@ export function footerTree(vm, theme, columns = 105) {
         type: 'text', props: { preserveWhitespace: true, maxLines: 1 },
         children: row.map(run => ({
             type: 'text', props: { color: run.color, weight: run.bold ? 'bold' : 'normal', preserveWhitespace: true },
-            children: [meterText(run)],
+            children: [run.text],
         })),
     }));
     return { type: 'col', props: { gap: 0 }, children };

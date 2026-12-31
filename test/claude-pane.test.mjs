@@ -4,7 +4,7 @@ import { claudeArgs, claudeReader, extrasEnabled } from '../src/claude-pane.mjs'
 import { reviveStatus } from '../src/status-pane.mjs';
 import { createHudReader } from '../src/view-model.mjs';
 import { renderHud } from '../src/render.mjs';
-import { E4B } from '../src/theme.mjs';
+import { DEFAULT_THEME } from '../src/theme.mjs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,7 +48,7 @@ test('单次宿主上报后，本机探针随时间更新，费用保持上报�
     assert.equal(after.usage.cost,before.usage.cost);
     assert.ok(after.usage.quotas.get(300).reset instanceof Date);
     assert.match(after.activity.claude.time[0],/1m 前/);
-    const display=renderHud(after,{columns:80,rows:3,theme:E4B,ansi:false});
+    const display=renderHud(after,{columns:80,rows:3,theme:DEFAULT_THEME,ansi:false});
     assert.equal(display.split('\n').length,3);
     assert.match(display,/另 \d+ 行/);
 });

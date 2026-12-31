@@ -105,7 +105,7 @@ export async function claudeExtras(input, columns, folder = process.env.CLAUDE_C
 export function claudeGroups(lines = [], current, totals) {
     const groups = {identity:[], quota:[], cost:[], cache:[], hit:[], time:[], environment:[], activity:[]};
     // Expanded companions can merge quota and cost onto a single row.
-    const fields = (lines ?? []).flatMap(line=>/[█░▰▱━─●○■□]{2,}/u.test(line)
+    const fields = (lines ?? []).flatMap(line=>/[█░⢕▰▱━─●○■□]{2,}/u.test(line)
         ? line.split(/\s+[|│]\s+/u) : [line]);
     for (const raw of new Set(fields)) {
         const line = label(raw).replace(/\s+[|│]\s+/gu,' │ ');
@@ -118,7 +118,7 @@ export function claudeGroups(lines = [], current, totals) {
             : /^(缓存|Prompt cache|Cache )/i.test(line) ? 'cache'
             : /^(开始|上次回复|Started|Last response)/i.test(line) ? 'time'
             : /CLAUDE\.md|钩子|hooks|style:/.test(line) ? 'environment'
-            : /[█░▰▱━─●○■□]{2,}|^(用量|本周|Usage|Weekly|周额度|5 小时额度)/i.test(line) ? 'quota' : 'activity';
+            : /[█░⢕▰▱━─●○■□]{2,}|^(用量|本周|Usage|Weekly|周额度|5 小时额度)/i.test(line) ? 'quota' : 'activity';
         groups[key].push(line);
     }
     groups.read = count(current?.cache_read_input_tokens);
@@ -133,8 +133,8 @@ export function mergeClaudeMetrics(data, lines, input) {
     const fields = (lines ?? []).flatMap(line=>line.split(/\s+[|│]\s+/u))
         .map(field=>field.replace(/^\s*(?:⚠\s*)?/u,''));
     for (const field of fields) {
-        if (/^(?:用量|5\s*(?:小时(?:额度)?|h\b)|Usage\b)\s*[:：]?\s*[█░▰▱━─●○■□\s]*\d+(?:\.\d+)?%/iu.test(field)) data.windows.delete(300);
-        if (/^(?:本周|周额度|7d\b|7天|Weekly\b)\s*[:：]?\s*[█░▰▱━─●○■□\s]*\d+(?:\.\d+)?%/iu.test(field)) data.windows.delete(10080);
+        if (/^(?:用量|5\s*(?:小时(?:额度)?|h\b)|Usage\b)\s*[:：]?\s*[█░⢕▰▱━─●○■□\s]*\d+(?:\.\d+)?%/iu.test(field)) data.windows.delete(300);
+        if (/^(?:本周|周额度|7d\b|7天|Weekly\b)\s*[:：]?\s*[█░⢕▰▱━─●○■□\s]*\d+(?:\.\d+)?%/iu.test(field)) data.windows.delete(10080);
         if (/^(?:费用|本次费用|Cost\b|Session cost\b)\s*[:：]?\s*[$¥]\s*\d/i.test(field)) data.cost = undefined;
         if (/^(?:style|输出样式)\s*[:：]/i.test(field)) data.mode = undefined;
     }

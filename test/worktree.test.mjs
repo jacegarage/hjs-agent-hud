@@ -10,7 +10,7 @@ import {createHudReader} from '../src/view-model.mjs';
 import {resolveGitView, gitForSession, hudKey, bindWorktree} from '../src/host.mjs';
 import {RolloutReader} from '../src/rollout.mjs';
 import {renderHud} from '../src/render.mjs';
-import {E4B} from '../src/theme.mjs';
+import {DEFAULT_THEME} from '../src/theme.mjs';
 
 test('分屏 HUD 按会话切换分支和变更，回收后恢复启动目录', async t => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'hud-wt-')));
@@ -38,7 +38,7 @@ test('分屏 HUD 按会话切换分支和变更，回收后恢复启动目录', 
     const read = createHudReader({clock: () => time});
     const frame = async () => {
         time += 6000;
-        return renderHud(await read(reader.read()), {columns:110, theme:E4B, ansi:false}).split('\n')[0];
+        return renderHud(await read(reader.read()), {columns:110, theme:DEFAULT_THEME, ansi:false}).split('\n')[0];
     };
     const cli = (name, args, cwd, input, env) => execFileSync(process.execPath, [
         fileURLToPath(new URL('../bin/' + name + '.mjs', import.meta.url)), ...args,
@@ -134,7 +134,7 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     assert.equal(split.mirrorCache,'= 同步');
     const {toViewModel} = await import('../src/view-model.mjs');
     const {buildRows} = await import('../src/layout.mjs');
-    const compact = (git,columns) => buildRows(toViewModel({cwd:repo},{git}),{columns,theme:E4B,compact:true})
+    const compact = (git,columns) => buildRows(toViewModel({cwd:repo},{git}),{columns,theme:DEFAULT_THEME,compact:true})
         .map(row=>row.map(item=>item.text).join('')).join('\n');
     const status = await gitForSession({cwd:repo,id:'empty'});
     assert.match(compact({...status,panel:synced},120),/远端主线与镜像 = 同步/);
@@ -198,7 +198,7 @@ test('会话分支、交回记录、分叉和多种终端宽度', async t => {
     assert.equal(panel.publish,'↑1 待交付');
     assert.equal(panel.cache,'无远端记录');
     for (const cols of [32,48,64,80,96,120,160]) {
-        const rows = branchRows(panel,cols,E4B,new Date());
+        const rows = branchRows(panel,cols,DEFAULT_THEME,new Date());
         assert.ok(rows.every(r=>r.reduce((n,x)=>n+x.width,0)<=cols));
         const text = rows.map(r=>r.map(x=>x.text).join('')).join('\n');
         assert.match(text,/已回收/);
@@ -231,7 +231,7 @@ test('保留任意原始提交标题，只有列宽不足才截断', async ()=>{
     const {branchRows} = await import('../src/layout.mjs');
     for (const subject of ['chore(runtime): 同步规则','fix!: change API','note: 原始标题','调整显示','Feat: Keep Case']) {
         const task = {name:'demo/fix/search',state:'无改动',id:'12345678',time:Date.now(),subject};
-        const line = branchRows({task,back:'—',publish:'—',cache:'—'},120,E4B,new Date())[0];
+        const line = branchRows({task,back:'—',publish:'—',cache:'—'},120,DEFAULT_THEME,new Date())[0];
         assert.ok(line.map(r=>r.text).join('').endsWith(subject));
     }
 });
@@ -267,7 +267,7 @@ test('各阶段保留方向、列宽和两个汉字的角色，回收时保留�
         const {panel}=demoGit(key);
         if(!panel) continue;
         for(const width of [32,38,56,80,100,160]){
-            const lines=branchRows(panel,width,E4B,new Date(2026,0,7,12,25));
+            const lines=branchRows(panel,width,DEFAULT_THEME,new Date(2026,0,7,12,25));
             assert.ok(lines.every(line=>line.reduce((w,r)=>w+r.width,0)<=width));
             assert.deepEqual(lines.slice(0,3).map(row=>row[0].width),[5,5,5]);
             assert.equal(new Set(lines.slice(0,3).map(row=>row[1].width)).size,1);
@@ -282,12 +282,12 @@ test('各阶段保留方向、列宽和两个汉字的角色，回收时保留�
                 assert.match(out,/未使用 worktree/);
                 assert.match(out,/远端主线 ↑131 领先/);
                 assert.match(out,/远端镜像 ↑133 领先/);
-                assert.match(branchRows(panel,width,E4B,new Date(),true)[0].map(r=>r.text).join(''),/未使用 worktree/);
+                assert.match(branchRows(panel,width,DEFAULT_THEME,new Date(),true)[0].map(r=>r.text).join(''),/未使用 worktree/);
             }
             assert.equal(out.includes('worktree 已回收'),done);
             if(done) {
                 assert.ok(lines[3][0].text.startsWith('worktree 已回收'));
-                const small = branchRows(panel,width,E4B,new Date(),true)[0];
+                const small = branchRows(panel,width,DEFAULT_THEME,new Date(),true)[0];
                 assert.equal(lines[3][0].color,small[0].color);
                 assert.notEqual(lines[3][0].color,lines[0][0].color);
                 assert.ok(small[0].text.startsWith('worktree 已回收'));
@@ -297,7 +297,7 @@ test('各阶段保留方向、列宽和两个汉字的角色，回收时保留�
             if(key==='conflict') assert.match(out,/↑1 ↓1 分叉/);
             if(key==='advanced') {
                 assert.match(out,/✓ 已交回 · 集成新增 1/);
-                assert.match(branchRows(panel,width,E4B,new Date(),true)[0].map(r=>r.text).join(''),/集成新增 1/);
+                assert.match(branchRows(panel,width,DEFAULT_THEME,new Date(),true)[0].map(r=>r.text).join(''),/集成新增 1/);
             } else assert.doesNotMatch(out,/集成新增/);
             if(key==='returned') assert.match(out,/开发→集成 ✓ 已交回/);
             if(width>=100 && key==='ongoing') assert.match(out,/开发中 M2 .*fix\(search\):/);

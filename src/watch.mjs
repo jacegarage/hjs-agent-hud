@@ -1,4 +1,3 @@
-import { hostname } from 'node:os';
 import { RolloutReader } from './rollout.mjs';
 import { environmentForProject, findSessionFile, titleForSession, verifySessionFile } from './system.mjs';
 import { createHudReader } from './view-model.mjs';
@@ -24,7 +23,7 @@ export function watch(control, options) {
             try {
                 const data = reader.read();
                 return await read(data.model ? data : {
-                    ...data, startup: true, cwd: data.cwd ?? control.cwd, hostname: hostname(),
+                    ...data, startup: true, cwd: data.cwd ?? control.cwd,
                 });
             } catch (error) {
                 if (error.code !== 'ENOENT') throw error;
@@ -32,7 +31,7 @@ export function watch(control, options) {
                 sessionFile = undefined;
             }
         }
-        return read({ host: 'Codex', cwd: control.cwd, startup: true, hostname: hostname(),
+        return read({ host: 'Codex', cwd: control.cwd, startup: true,
             turn: '等待会话日志' });
     }, { host: 'Codex', ...options });
 }

@@ -11,7 +11,7 @@ import { RolloutReader } from '../src/rollout.mjs';
 import { rootRolloutFromOpenFiles, titleForSession, verifySessionFile } from '../src/system.mjs';
 import { chooseSession, newControlDirectory } from '../src/session-store.mjs';
 import { paint, textWidth } from '../src/terminal.mjs';
-import { E4B, loadTheme, saveTheme, themeCatalog, themePreset } from '../src/theme.mjs';
+import { DEFAULT_THEME, loadTheme, saveTheme, themeCatalog, themePreset } from '../src/theme.mjs';
 
 const at = '2026-01-07T12:01:00Z';
 const entry = (type, payload) => JSON.stringify({ type, timestamp: at, payload }) + '\n';
@@ -28,19 +28,19 @@ test('absolute times share the Beijing year, seconds and offset at midnight', ()
     const { data, now } = demoSession();
     data.session.startedAt = new Date('2025-12-31T16:00:01Z');
     data.usage.quotas.get(10080).reset = new Date('2025-12-31T15:59:59Z');
-    const lines = buildRows(data, { columns: 180, theme: E4B, now });
-    const text = paint(lines, { theme: E4B, ansi: false });
+    const lines = buildRows(data, { columns: 180, theme: DEFAULT_THEME, now });
+    const text = paint(lines, { theme: DEFAULT_THEME, ansi: false });
     assert.ok(text.includes('开始 2026-01-01 00:00:01 CST (UTC+8)'));
     assert.ok(text.includes('重置 2025-12-31 23:59:59 CST (UTC+8)'));
 });
 
 test('renders a clean first-run preview with the reference grouping', () => {
     const { data, now } = demoSession();
-    const lines = buildRows(data, { columns: 118, theme: E4B, now });
+    const lines = buildRows(data, { columns: 118, theme: DEFAULT_THEME, now });
     assert.equal(lines.length, 9);
-    const display = paint(lines, { theme: E4B, ansi: false });
-    assert.match(display, /上下文 ▰{3}▱{7} 32% │ 周额度 ▰{4}▱{6} 41%/);
-    assert.match(display, /\n内存 ▰{3}▱{3} 54% \(17 GB\/32 GB\)\n/);
+    const display = paint(lines, { theme: DEFAULT_THEME, ansi: false });
+    assert.match(display, /上下文 █{3}⢕{7} 32% │ 周额度 █{4}⢕{6} 41%/);
+    assert.match(display, /\n内存 █{3}⢕{3} 54% \(17 GB\/32 GB\)\n/);
     assert.match(display, /Token 38\.6k │ 输入 31\.0k │ 缓存 27\.0k │ 输出 7\.6k/);
     assert.doesNotMatch(display, /\x1b/);
 });
@@ -49,8 +49,8 @@ test('wraps CJK and emoji titles without truncating or moving them below status'
     const { data, now } = demoSession();
     data.session.title = '这是一个必须全部显示的标题👩‍💻'.repeat(7);
     for (const columns of [48, 64, 80, 120, 190]) {
-        const layout = buildRows(data, { columns, theme: E4B, now });
-        const lines = paint(layout, { theme: E4B, ansi: false }).split('\n');
+        const layout = buildRows(data, { columns, theme: DEFAULT_THEME, now });
+        const lines = paint(layout, { theme: DEFAULT_THEME, ansi: false }).split('\n');
         assert.ok(lines.every(line => textWidth(line) <= columns));
         const statusIndex = lines.findIndex(line => line.startsWith('idle'));
         assert.ok(lines.slice(0, statusIndex).join('').includes(data.session.title));
@@ -62,15 +62,16 @@ test('terminal text cannot inject ANSI or start an extra output row', () => {
     const { data, now } = demoSession();
     data.session.title = '安全\x1b[2J\n标题';
     data.activity.completedTools = [['action\x1b_Gbad', 4]];
-    const output = paint(buildRows(data, { columns: 118, theme: E4B, now }), { theme: E4B, ansi: false });
+    const output = paint(buildRows(data, { columns: 118, theme: DEFAULT_THEME, now }), { theme: DEFAULT_THEME, ansi: false });
     assert.doesNotMatch(output, /\x1b/);
     assert.match(output, /安全 \[2J 标题/);
 });
 
 test('Kitty output has a background and three transparent capsule overlays', () => {
+    const theme = themePreset('E4b');
     const { data, now } = demoSession();
-    const lines = buildRows(data, { columns: 120, theme: E4B, now });
-    const result = paint(lines, { theme: E4B, columns: 120, rows: 12, graphics: true });
+    const lines = buildRows(data, { columns: 120, theme, now });
+    const result = paint(lines, { theme, columns: 120, rows: 12, graphics: true });
     const placements = [...result.matchAll(/\x1b_Ga=T,([^;]+);([^\x1b]+)\x1b\\/g)];
     assert.equal(placements.length, 4);
     assert.match(placements[0][1], /c=120,r=12,i=825401,z=-2/);
@@ -88,8 +89,8 @@ test('Kitty output has a background and three transparent capsule overlays', () 
     assert.match(result, /32%/);
 });
 
-test('B4a centers a taller block with the gallery dots for every meter', () => {
-    const theme = themePreset('B4a');
+test('default theme centers a taller block with the gallery dots for every meter', () => {
+    const theme = DEFAULT_THEME;
     const { data, now } = demoSession();
     const lines = buildRows(data, { columns: 120, theme, now });
     const result = paint(lines, { theme, columns: 120, rows: 12, graphics: true });
@@ -113,8 +114,8 @@ test('B4a centers a taller block with the gallery dots for every meter', () => {
         assert.deepEqual(spans(filled, 19, 64), [16, 32, 48]);
         assert.deepEqual(spans(filled, 8, 64), []);
     }
-    assert.doesNotMatch(result, /█|░/);
-    assert.match(paint(lines, { theme, ansi: false }), /上下文 █{3}░{7} 32%/);
+    assert.doesNotMatch(result, /█|⢕/);
+    assert.match(paint(lines, { theme, ansi: false }), /上下文 █{3}⢕{7} 32%/);
 });
 
 test('rollout reading handles interleaved quotas, half-written records and truncation', async t => {
@@ -176,7 +177,7 @@ test('custom theme accepts a palette override and an explicit plain background',
     await writeFile(themeFile, JSON.stringify({ model: '#ff0000', gradient: null }));
     const theme = loadTheme({ HJS_AGENT_HUD_THEME: themeFile });
     assert.equal(theme.model, '#ff0000');
-    assert.equal(theme.context, E4B.context);
+    assert.equal(theme.context, DEFAULT_THEME.context);
     assert.equal(theme.gradient, null);
     await writeFile(themeFile, JSON.stringify({ model: 'red' }));
     assert.throws(() => loadTheme({ HJS_AGENT_HUD_THEME: themeFile }), /#RRGGBB/);

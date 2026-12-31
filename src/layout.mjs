@@ -159,7 +159,7 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
     const segments = (lines, color) => (lines ?? []).flatMap(line =>
         line.split(' │ ').map(part=>[run(part,part.startsWith('⚠') ? theme.warning : color)]));
     const heading = [model, projectGit,...segments(cc?.identity,theme.label)];
-    if (session.startup && workspace.hostname) heading.push([run(workspace.hostname, theme.label)]);
+    if (!compact && workspace.hostname) heading.push([run(safeText(workspace.hostname), theme.label)]);
     const title = compact ? '' : safeText(session.title).trim();
     if (title) {
         const titled = [...heading, [run(title, theme.project)]];
@@ -240,8 +240,8 @@ export function buildRows(vm, { columns, theme, now = new Date(), compact = fals
             else add(group);
         }
         const [filled,empty] = BAR_STYLES[theme.barStyle] ?? BAR_STYLES.e;
-        add(...segments(cc.quota.map(text=>text.replace(/[█░▰▱━─●○■□]{2,}/gu,
-            bar=>bar.replace(/[█▰━●■]/gu,()=>filled).replace(/[░▱─○□]/gu,()=>empty))),theme.usage));
+        add(...segments(cc.quota.map(text=>text.replace(/[█░⢕▰▱━─●○■□]{2,}/gu,
+            bar=>bar.replace(/[█▰━●■]/gu,()=>filled).replace(/[░⢕▱─○□]/gu,()=>empty))),theme.usage));
     }
 
     add(...[[config.instructions, 'AGENTS.md'], [config.mcp, 'MCP'], [config.hooks, '钩子']]

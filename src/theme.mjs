@@ -4,10 +4,10 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 export const BAR_STYLES = Object.freeze({
-    a: '█░', b: '▰▱', c: '━─', d: '●○', e: '■□',
+    a: '█⢕', b: '▰▱', c: '━─', d: '●○', e: '■□',
 });
 
-export const E4B = Object.freeze({
+export const DEFAULT_THEME = Object.freeze({
     model: '#FF9A50',
     project: '#80E0FF',
     git: '#A0C0E0',
@@ -18,7 +18,7 @@ export const E4B = Object.freeze({
     usageWarning: '#E080FF',
     critical: '#FF6070',
     label: '#D0E0F0',
-    barStyle: 'b',
+    barStyle: 'a',
     gradient: Object.freeze({
         angle: 123, middle: 0.55, stops: Object.freeze(['#180F25', '#0C2331', '#1A1430']),
     }),
@@ -44,7 +44,7 @@ export function loadTheme(env = process.env) {
     try {
         custom = JSON.parse(readFileSync(path, 'utf8'));
     } catch (error) {
-        if (!env.HJS_AGENT_HUD_THEME && error.code === 'ENOENT') return E4B;
+        if (!env.HJS_AGENT_HUD_THEME && error.code === 'ENOENT') return DEFAULT_THEME;
         throw new Error(`无法读取 HUD 主题 ${path}`, { cause: error });
     }
 
@@ -53,9 +53,9 @@ export function loadTheme(env = process.env) {
 
 function validateTheme(custom) {
     if (!custom || typeof custom !== 'object' || Array.isArray(custom)) throw new Error('HUD 主题必须是 JSON 对象');
-    const result = { ...E4B };
+    const result = { ...DEFAULT_THEME };
     for (const name of Object.keys(custom)) {
-        if (!Object.hasOwn(E4B, name)) throw new Error(`未知 HUD 色彩字段：${name}`);
+        if (!Object.hasOwn(DEFAULT_THEME, name)) throw new Error(`未知 HUD 色彩字段：${name}`);
         if (name === 'gradient') continue;
         if (name === 'barStyle') {
             if (typeof custom.barStyle !== 'string' || !Object.hasOwn(BAR_STYLES, custom.barStyle)) {
@@ -92,7 +92,7 @@ export function themePreset(name, mode = 'dark') {
     }
     const bg = entry.fixedBg || (mode === 'dark' ? '#1b1d21' : '#f7f3ea');
     return validateTheme({
-        ...entry[mode], barStyle: match[2]?.toLowerCase() ?? 'b',
+        ...entry[mode], barStyle: match[2]?.toLowerCase() ?? DEFAULT_THEME.barStyle,
         gradient: entry.exportGradient || { angle: 90, middle: 0.5, stops: [bg, bg, bg] },
     });
 }

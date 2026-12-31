@@ -4,7 +4,7 @@ import { macMemoryUsed } from '../src/host.mjs';
 import { activityFromTail, claudeData, claudeGroups, mergeClaudeMetrics } from '../src/claude.mjs';
 import { toViewModel } from '../src/view-model.mjs';
 import { buildRows } from '../src/layout.mjs';
-import { E4B } from '../src/theme.mjs';
+import { DEFAULT_THEME } from '../src/theme.mjs';
 
 test('内存按物理压缩页计量，忽略逻辑压缩量和文件缓存，拒绝残缺数据',()=>{
     for (const size of [4096,16384]) {
@@ -35,10 +35,10 @@ test('中文和英文扩展的进度条使用当前主题，窄屏保留内容',
     const vm=toViewModel(claudeData({session_name:'标题'}));
     vm.activity.claude=claudeGroups(['用量 ●●○○ 50% │ Weekly ██░░ 50% │ 费用 $1.20','Weekly ██░░ 50%']);
     for (const columns of [32,76,110]) {
-        const rows=buildRows(vm,{theme:E4B,columns});
+        const rows=buildRows(vm,{theme:DEFAULT_THEME,columns});
         const text=rows.flat().map(r=>r.text).join('');
         assert.match(text,/费用/);
-        assert.equal(text.split('▰▰▱▱').length,3);
+        assert.equal(text.split('██⢕⢕').length,3);
         assert.ok(rows.every(row=>row.reduce((w,r)=>w+r.width,0)<=columns));
     }
 });

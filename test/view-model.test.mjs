@@ -1,3 +1,5 @@
+import { hostname } from 'node:os';
+import { renderPane } from '../src/pane.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -6,7 +8,7 @@ import { footerData, footerTree } from '../src/codex-footer.mjs';
 import { createHudReader, toViewModel } from '../src/view-model.mjs';
 import { buildRows } from '../src/layout.mjs';
 import { renderHud } from '../src/render.mjs';
-import { E4B } from '../src/theme.mjs';
+import { DEFAULT_THEME } from '../src/theme.mjs';
 import { accountQuota } from '../src/system.mjs';
 
 const facts = { git: { branch: 'feature/ui', counts: { '!': 2 } },
@@ -26,10 +28,10 @@ test('equivalent snapshots from both adapters produce identical layouts and term
     assert.deepEqual(a.usage, b.usage);
     assert.deepEqual(a.workspace, b.workspace);
     for (const columns of [32, 80, 105, 160]) {
-        const opts = { columns, theme: E4B, ansi: true };
+        const opts = { columns, theme: DEFAULT_THEME, ansi: true };
         assert.deepEqual(buildRows(a, opts), buildRows(b, opts));
         assert.equal(renderHud(a, opts), renderHud(b, opts));
-        assert.deepEqual(footerTree(a, E4B, columns), footerTree(b, E4B, columns));
+        assert.deepEqual(footerTree(a, DEFAULT_THEME, columns), footerTree(b, DEFAULT_THEME, columns));
     }
 });
 
@@ -125,8 +127,8 @@ test('only the reader calls common probes and the view has no host imports', () 
 test('time since last reply survives projection and compact headers retain the Git line', () => {
     const now = new Date(100000);
     const vm = toViewModel({ model: 'model high', cwd: '/repo', lastReply: new Date(82000) }, facts);
-    assert.match(renderHud(vm, { now, theme: E4B, columns: 100, ansi: false }), /上次回复 18s 前/);
-    const lines = buildRows(vm, { now, theme: E4B, columns: 16, compact: true });
+    assert.match(renderHud(vm, { now, theme: DEFAULT_THEME, columns: 100, ansi: false }), /上次回复 18s 前/);
+    const lines = buildRows(vm, { now, theme: DEFAULT_THEME, columns: 16, compact: true });
     assert.match(lines[0].map(run => run.text).join(''), /git:\(/);
     assert.ok(lines.length <= 3);
 });
@@ -137,7 +139,7 @@ test('startup shows local measurements and configured model without borrowing se
     const read = createHudReader({ config: (_cwd, data) => data.startup ? probe.promise : {},
         git: () => facts.git, memory: () => facts.memory });
     const data = { host: 'Codex', cwd: '/project', hostname: 'test-mac', startup: true };
-    const options = { theme: E4B, columns: 120, ansi: false };
+    const options = { theme: DEFAULT_THEME, columns: 120, ansi: false };
     const first = await read(data);
     assert.match(renderHud(first, options), /project git:\(feature\/ui !2\)/);
     assert.match(renderHud(first, options), /test-mac/);
@@ -168,4 +170,22 @@ test('account quota uses the Codex bucket and excludes expired and malformed lim
     assert.deepEqual(accountQuota(result, now), new Map([[10080, { used: 0, reset: new Date(1_100_000) }]]));
     assert.equal(accountQuota({ rateLimits: { primary: { windowDurationMins: 300, usedPercent: 101 } } }, now).size, 0);
     assert.equal(accountQuota(undefined, now).size, 0);
+});
+
+test('独立窗格在启动、运行、空闲和刷新后保留主机名，不污染内嵌数据', () => {
+    const options = { theme: DEFAULT_THEME, ansi: false, columns: 100 };
+    for (const host of ['Codex', 'Claude Code', 'Antigravity']) {
+        for (const turn of ['starting', 'running', 'idle', 'running']) {
+            const startup = turn === 'starting';
+            const vm = toViewModel({ host, startup, turn, cwd: '/demo-project',
+                title: '测试标题', model: startup ? undefined : 'demo-model' });
+            const frame = renderPane(vm, options);
+            assert.ok(frame.includes(hostname()));
+            assert.match(frame, /demo-project/);
+            assert.match(frame, /测试标题/);
+            if (!startup) assert.match(frame, /demo-model/);
+            assert.equal(vm.workspace.hostname, undefined);
+            assert.ok(!renderHud(vm, options).includes(hostname()));
+        }
+    }
 });
