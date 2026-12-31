@@ -2,23 +2,23 @@
 
 **在终端里查看 Claude Code、Codex CLI 和 Antigravity CLI 的任务状态、上下文和用量。**
 
-三个安装包共用布局、主题和进度条。自动分屏入口优先使用支持完整 Kitty 键盘协议的 tmux，不可用时直接使用 Agent 内嵌状态栏。默认主题 **E4b** 用青色显示上下文、橙色显示额度和内存。每个安装包自带所需的代码，可以单独安装。
+三个安装包共用布局、主题和进度条。自动分屏入口优先使用支持完整 Kitty 键盘协议的 tmux，不可用时直接使用 Agent 内嵌状态栏。默认主题 **E4a** 用青色显示上下文、橙色显示额度和内存。独立窗格在启动、运行和空闲时都显示主机名。进度条已用部分为实心方块，剩余部分为交错点阵。已指定的样式保持不变。每个安装包自带所需的代码，可以单独安装。
 
 [Antigravity CLI](#antigravity-cli) · [Codex 插件](#codex-插件) · [终端安装](#homebrew) · [启动方式对照](#启动方式对照) · [主题预览](#主题预览) · [致谢](#致谢) · [版本下载](https://github.com/jacegarage/hjs-agent-hud/releases)
 
-![E4e 开发中，两项修改和一项新增尚未提交，集成另有一笔待交付](docs/e4e.png)
+![E4a 开发中，两项修改和一项新增尚未提交，集成另有一笔待交付](docs/e4a.png)
 
-*E4e · 开发中。三张图均来自离线交互页，使用虚构数据。*
+*E4a · 开发中。三张图均来自离线交互页，使用虚构数据。*
 
 ## 主题预览
 
-| B2e · 橙柚薄荷 · 已交回 | D3e · Nord 橙 · 已交付 |
+| B2a · 橙柚薄荷 · 已交回 | D3a · Nord 橙 · 已交付 |
 | --- | --- |
-| ![任务已回收，集成有两笔待交付](docs/b2e.png) | ![任务已回收，集成和主线指向同一提交](docs/d3e.png) |
+| ![任务已回收，集成有两笔待交付](docs/b2a.png) | ![任务已回收，集成和主线指向同一提交](docs/d3a.png) |
 
 [打开交互预览](https://jacegarage.github.io/hjs-agent-hud/) · [单文件 HTML](https://raw.githubusercontent.com/jacegarage/hjs-agent-hud/jace/main/docs/index.html)
 
-预览页默认使用方点（e），可切换刚创建、开发中、提交后继续修改、已交回、已交回后集成有新提交、已交付、冲突与分叉、集成有新提交、未绑定任务，以及单分支视图的日常目录和独立目录，共 11 种场景。可以切换 20 套配色、5 种进度条、深浅底色和会话状态，再下载或复制 `theme.json` 应用到终端。也可以下载 HTML，用浏览器离线打开。
+预览页默认使用点阵方块（a），可切换刚创建、开发中、提交后继续修改、已交回、已交回后集成有新提交、已交付、冲突与分叉、集成有新提交、未绑定任务，以及单分支视图的日常目录和独立目录，共 11 种场景。可以切换 20 套配色、5 种进度条、深浅底色和会话状态，再下载或复制 `theme.json` 应用到终端。也可以下载 HTML，用浏览器离线打开。
 
 ## 单分支视图与三分支视图
 
@@ -273,7 +273,7 @@ cxhud tmux install --source  # 可选，按固定上游源码构建
 
 | 终端 | HUD 启动方式 | 显示方式 |
 |---|---|---|
-| cmux | 默认使用 tmux，原生分屏可选 | E4b 渐变与绘制进度条 |
+| cmux | 默认使用 tmux，原生分屏可选 | E4a 渐变与绘制进度条 |
 | 已有 tmux | 自动打开下方窗格 | 文字与字符进度条 |
 | Warp、iTerm2、Ghostty、macOS Terminal 等 | 完整 Kitty tmux 优先；不可用时内嵌，插件可手动连接 | 文字与字符进度条 |
 
@@ -281,7 +281,7 @@ cxhud tmux install --source  # 可选，按固定上游源码构建
 
 ## 主题
 
-自定义颜色放在 `~/.config/hjs-agent-hud/theme.json`，也可以用 `HJS_AGENT_HUD_THEME` 指定文件。省略的字段沿用 [E4b 默认配置](src/theme.mjs)。主题变更会随 HUD 刷新生效。可从预览页导出配置，也可以使用 CLI。
+自定义颜色放在 `~/.config/hjs-agent-hud/theme.json`，也可以用 `HJS_AGENT_HUD_THEME` 指定文件。省略的字段沿用 [E4a 默认配置](src/theme.mjs)。主题变更会随 HUD 刷新生效。可从预览页导出配置，也可以使用 CLI。
 
 ```sh
 cxhud theme list
