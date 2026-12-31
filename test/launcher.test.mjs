@@ -111,6 +111,10 @@ test('agy-pane opts into cmux title forwarding', async () => {
 // rather than shell interpolation, even if the watcher path contains spaces.
 test('tmux backend opens and closes only the session HUD pane', async t => {
     const dir = await mkdtemp(join(tmpdir(), 'hud backend '));
+    // The repository itself may use the taller multi-branch Git view.
+    const original = process.cwd();
+    process.chdir(dir);
+    t.after(() => process.chdir(original));
     t.after(() => rm(dir, { recursive: true, force: true }));
     const log = join(dir, 'calls');
     await writeFile(join(dir, 'tmux'), `#!/bin/sh

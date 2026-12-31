@@ -189,7 +189,19 @@ cchud uninstall
 
 ### Codex 插件
 
-如果已安装 Node.js 22 或更新版本，可以用 Codex 安装本项目的插件，程序随插件一起安装，入口在插件目录的 `bin/cxhud.mjs`。
+要在普通终端使用插件的同一份 HUD，请先安装 Node.js 22 或更新版本和支持插件的 Codex CLI。在本项目根目录执行下面的安装命令。它会登记或刷新 GitHub 插件市场，安装插件，并在 `~/.local/bin` 创建命令。请将该目录放入 PATH，运行 `type -a cxhud` 排除其他安装遮挡。
+
+```sh
+node scripts/cxhud.cjs install
+cxhud --version
+cxhud doctor
+```
+
+已装好本项目插件且本地市场版本一致时，可用 `node scripts/cxhud.cjs install --existing` 离线接入。遇到同名软链接、其他文件或手改的入口，先确认来源并备份移走。安装器不会替你覆盖它们。
+
+平时用 `cxhud inline` 或 `cxhud pane`。启动时只查本地正式版缓存。用 `cxhud update` 刷新市场和插件，核对版本后同步插件随附的入口。若刷新失败，请先运行 `cxhud --version` 检查实际版本，联网后重试。用 `cxhud uninstall` 移除当前 Codex 环境的插件和用户级入口，保留市场、主题与其他宿主。多个 CODEX_HOME 共用这个入口，执行维护前请确认环境。
+
+只需会话钩子时，可以直接用 Codex 安装插件，省去终端命令。
 
 ```sh
 codex plugin marketplace add jacegarage/hjs-agent-hud
@@ -297,7 +309,7 @@ cxhud theme show
 - 安装检查：终端入口运行 `cxhud doctor`。插件入口可对 Codex 说「检查 HJS HUD」。
 - 查看单条会话：`cxhud render <日志路径> --plain`
 - 自定义 Codex 路径：设置 `HJS_AGENT_HUD_CODEX_BIN`
-- 卸载：终端入口运行 `brew uninstall hjs-codex-hud` 或 `npm uninstall -g hjs-codex-hud`。插件入口运行 `codex plugin remove hjs-agent-hud@jacegarage`。
+- 卸载：项目脚本安装的运行 `cxhud uninstall`。独立包按来源运行 `brew uninstall hjs-codex-hud` 或 `npm uninstall -g hjs-codex-hud`。只装插件时运行 `codex plugin remove hjs-agent-hud@jacegarage`。
 
 ## 致谢
 
